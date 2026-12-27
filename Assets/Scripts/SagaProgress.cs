@@ -9,7 +9,31 @@ public static class SagaProgress
 {
     public static int Wins { get; private set; }
     public static int Deaths { get; private set; }
-    public static int HeroLevel { get { return Wins >= 9 ? 10 : 1 + Wins; } }
+    /// <summary>Maior nivel ja alcancado (desbloqueado).</summary>
+    public static int UnlockedLevel { get { return Wins >= 9 ? 10 : 1 + Wins; } }
+    /// <summary>Nivel escolhido no menu (pode retroceder).</summary>
+    public static int SelectedLevel { get; private set; }
+    /// <summary>Nivel que o Heroi usa no duelo atual.</summary>
+    public static int HeroLevel
+    {
+        get
+        {
+            Load();
+            int sel = SelectedLevel;
+            if (sel < 1) sel = UnlockedLevel;
+            if (sel > UnlockedLevel) sel = UnlockedLevel;
+            return sel;
+        }
+    }
+    public static void SetSelectedLevel(int level)
+    {
+        Load();
+        if (level < 1) level = 1;
+        if (level > UnlockedLevel) level = UnlockedLevel;
+        SelectedLevel = level;
+        PlayerPrefs.SetInt("saga_selected_level", level);
+        PlayerPrefs.Save();
+    }
 
     // Habitos do jogador (o Heroi aprende com eles).
     public static int ComboHits { get; private set; }
@@ -42,6 +66,7 @@ public static class SagaProgress
         BestTime = PlayerPrefs.GetFloat("saga_besttime", 0f);
         Fragments = PlayerPrefs.GetInt("saga_fragments", 0);
         BestCombo = PlayerPrefs.GetInt("saga_bestcombo", 0);
+        SelectedLevel = PlayerPrefs.GetInt("saga_selected_level", 0);
     }
 
     static void Save()

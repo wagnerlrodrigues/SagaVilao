@@ -204,41 +204,134 @@ public class TestHUD : MonoBehaviour
         GUI.color = old;
     }
 
-    // ---------- Telas de titulo/pausa e registro do confronto ----------
+    // ---------- Menu principal / pausa ----------
+    public static int MenuIndex;
+    public static bool ShowAchievements;
+    public static bool ShowHelp;
+
     void DrawOverlay()
     {
         Color old = GUI.color;
-        GUI.color = new Color(0.08f, 0.05f, 0.16f, 0.78f);
+        GUI.color = new Color(0.1f, 0.06f, 0.2f, 0.72f);
         GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
         GUI.color = old;
         float cx = Screen.width / 2f;
-        float cy = Screen.height / 2f;
-        if (logo != null) GUI.DrawTexture(new Rect(cx - 90, cy - 230, 180, 180), logo);
         var big = new GUIStyle(GUI.skin.label)
-        { fontSize = 44, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+        { fontSize = 46, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
         var mid = new GUIStyle(GUI.skin.label)
-        { fontSize = 20, alignment = TextAnchor.MiddleCenter };
-        GUI.Label(new Rect(cx - 400, cy - 60, 800, 56),
+        { fontSize = 19, alignment = TextAnchor.MiddleCenter };
+        var small = new GUIStyle(GUI.skin.label)
+        { fontSize = 16, alignment = TextAnchor.MiddleCenter };
+        var btn = new GUIStyle(GUI.skin.button)
+        { fontSize = 21, fontStyle = FontStyle.Bold };
+        var btnSel = new GUIStyle(btn);
+        btnSel.normal.textColor = new Color(1f, 0.85f, 0.35f);
+
+        float y = 36f;
+        if (logo != null) GUI.DrawTexture(new Rect(cx - 55, y, 110, 110), logo);
+        y += 118f;
+        GUI.Label(new Rect(cx - 400, y, 800, 54),
             SagaFlow.State == SagaFlow.FlowState.Title ? "SAGA: VILAO" : "PAUSADO", big);
-        GUI.Label(new Rect(cx - 400, cy - 2, 800, 30),
+        y += 56f;
+        GUI.Label(new Rect(cx - 400, y, 800, 28),
             "O livro que o Heroi nunca quis ler. Hoje, a tinta e sua.", mid);
-        GUI.Label(new Rect(cx - 400, cy + 44, 800, 30),
+        y += 38f;
+        GUI.Label(new Rect(cx - 460, y, 920, 26),
             "Vitorias: " + SagaProgress.Wins + "   Mortes: " + SagaProgress.Deaths +
-            "   Heroi Nv." + SagaProgress.HeroLevel + " (" +
-            SagaProgress.HeroTitle(SagaProgress.HeroLevel) + ")", mid);
-        GUI.Label(new Rect(cx - 400, cy + 76, 800, 30),
-            "Fragmentos de Tinta: " + SagaProgress.Fragments + "   Conquistas: " + SagaAchievements.UnlockedCount() + "/8" +
+            "   Fragmentos: " + SagaProgress.Fragments +
+            "   Conquistas: " + SagaAchievements.UnlockedCount() + "/8" +
             "   Maior combo: " + SagaProgress.BestCombo +
             (SagaProgress.BestTime > 0f
-                ? "   Recorde: " + SagaProgress.BestTime.ToString("0") + "s" : ""), mid);
-        GUI.Label(new Rect(cx - 400, cy + 122, 800, 30),
-            SagaFlow.State == SagaFlow.FlowState.Title
-                ? "Pressione ENTER para comecar o duelo"
-                : "Esc/P para continuar", mid);
-        GUI.Label(new Rect(cx - 400, cy + 190, 800, 30),
-            "Aparencia (teclas 1-4): " + SagaSkins.Names[SagaSkins.Selected] +
-            "   |   2 Brasa 60   3 Inverno 120   4 Autor 250 Fragmentos", mid);
-        GUI.Label(new Rect(cx - 400, cy + 156, 800, 30),
-            "WASD mover | LMB combo | RMB pesado | Espaco esquiva | Q/E/R habilidades | Tab mira", mid);
+                ? "   Recorde: " + SagaProgress.BestTime.ToString("0") + "s" : ""), small);
+        y += 42f;
+
+        if (ShowAchievements)
+        {
+            GUI.Label(new Rect(cx - 400, y, 800, 30), "CONQUISTAS", mid); y += 36f;
+            foreach (string line in SagaAchievements.Lines())
+            {
+                GUI.Label(new Rect(cx - 400, y, 800, 24), line, small);
+                y += 26f;
+            }
+            y += 10f;
+            if (GUI.Button(new Rect(cx - 160, y, 320, 44), "Voltar (Esc)", btn))
+            { ShowAchievements = false; SagaAudio.Ui(); }
+            return;
+        }
+        if (ShowHelp)
+        {
+            GUI.Label(new Rect(cx - 400, y, 800, 30), "COMO JOGAR", mid); y += 40f;
+            string[] help = {
+                "WASD mover    Mouse mirar    Tab/F trava a mira no Heroi",
+                "LMB combo de 4 golpes    RMB golpe pesado (quebra guarda)",
+                "Espaco/Shift esquiva com i-frames    V pocao de tinta (+35%)",
+                "Q Aura de Tinta    E Buff 2x    R Especial (100 de tinta)",
+                "Venca para o Heroi subir de nivel: ele aprende e tem medo.",
+                "No menu, retroceda o nivel para treinar ou farmar Fragmentos." };
+            foreach (string line in help)
+            {
+                GUI.Label(new Rect(cx - 460, y, 920, 26), line, small);
+                y += 30f;
+            }
+            y += 10f;
+            if (GUI.Button(new Rect(cx - 160, y, 320, 44), "Voltar (Esc)", btn))
+            { ShowHelp = false; SagaAudio.Ui(); }
+            return;
+        }
+
+        string[] items = {
+            SagaFlow.State == SagaFlow.FlowState.Title ? "JOGAR" : "CONTINUAR",
+            "Nivel do Heroi:  <  Nv." + SagaProgress.HeroLevel + " - " +
+                SagaProgress.HeroTitle(SagaProgress.HeroLevel) + "  >" +
+                "   (max Nv." + SagaProgress.UnlockedLevel + ")",
+            "Aparencia:  <  " + SagaSkins.Names[SagaSkins.Selected] + "  >",
+            "Conquistas (" + SagaAchievements.UnlockedCount() + "/8)",
+            "Como jogar" };
+        for (int i = 0; i < items.Length; i++)
+        {
+            bool sel = MenuIndex == i;
+            if (GUI.Button(new Rect(cx - 280, y, 560, 48),
+                    (sel ? "> " : "") + items[i], sel ? btnSel : btn))
+            {
+                MenuIndex = i;
+                ActivateMenuItem(i);
+            }
+            y += 58f;
+        }
+        y += 6f;
+        GUI.Label(new Rect(cx - 460, y, 920, 24),
+            "Setas/W-S navegar    A/D ou <-/-> ajustar nivel e aparencia    Enter confirmar", small);
+        y += 26f;
+        GUI.Label(new Rect(cx - 460, y, 920, 24),
+            "Aparencias: 2 Capitulo em Chamas 60   3 Pagina Congelada 120   4 Autor Dourado 250 Fragmentos", small);
     }
+
+    public static void ActivateMenuItem(int i)
+    {
+        SagaAudio.Ui();
+        if (i == 0) SagaFlow.StartDuel();
+        else if (i == 3) ShowAchievements = true;
+        else if (i == 4) ShowHelp = true;
+    }
+
+    public static void AdjustMenuItem(int dir)
+    {
+        if (MenuIndex == 1)
+        {
+            SagaProgress.SetSelectedLevel(SagaProgress.HeroLevel + dir);
+            SagaBootstrap.ApplyArenaEvolution();
+            SagaAudio.Ui();
+        }
+        else if (MenuIndex == 2)
+        {
+            int next = SagaSkins.Selected + dir;
+            if (next < 0) next = 3;
+            if (next > 3) next = 0;
+            if (SagaSkins.Owned(next)) { SagaSkins.Apply(next); SagaAudio.Ui(); }
+            else SagaFeedback.Toast(SagaSkins.Names[next] + " custa " +
+                SagaSkins.Costs[next] + " Fragmentos (tecla " + (next + 1) +
+                " para comprar)", 2.4f);
+        }
+    }
+
 }

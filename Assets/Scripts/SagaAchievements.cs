@@ -51,6 +51,20 @@ public static class SagaAchievements
             if (done[i]) Unlock(i);
     }
 
+    public static string[] Lines()
+    {
+        string[] conds = {
+            "venca o primeiro duelo", "venca sem tomar dano",
+            "interrompa 5 curas do Heroi", "quebre a guarda 10 vezes",
+            "venca o Heroi no Nv.10", "bata seu recorde de tempo",
+            "use o especial R 20 vezes", "morra 10 vezes" };
+        string[] lines = new string[Names.Length];
+        for (int i = 0; i < Names.Length; i++)
+            lines[i] = (PlayerPrefs.GetInt("saga_ach" + i, 0) == 1 ? "[X] " : "[ ] ") +
+                Names[i] + " - " + conds[i];
+        return lines;
+    }
+
     public static void Unlock(int i)
     {
         if (PlayerPrefs.GetInt("saga_ach" + i, 0) == 1) return;

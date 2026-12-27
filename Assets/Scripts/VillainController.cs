@@ -98,7 +98,13 @@ public class VillainController : MonoBehaviour
         SagaAudio.Defeat();
         Potions = 2;
         SagaProgress.RegisterDeath();
-        SagaFeedback.Toast("Narrador: 'Pagina rasgada! O Vilao volta... e o Heroi comemora cedo demais.'", 3f);
+        string[] loseLines = {
+            "Narrador: 'Pagina rasgada! O Vilao volta... e o Heroi comemora cedo demais.'",
+            "Narrador: 'E o Heroi venceu! Como estava escrito! Pode aplaudir.'",
+            "Narrador: 'Derrota do Vilao: um classico. A tinta ainda esta fresca.'",
+            "Narrador: 'Fim do capitulo! A proxima pagina e sua, se tiver coragem.'" };
+        SagaFeedback.Toast(loseLines[SagaProgress.Deaths % loseLines.Length], 3.2f);
+        SagaAchievements.Check();
         SimpleVFX.SpawnDisc(transform.position, 1.4f, new Color(0.65f, 0.4f, 1f, 0.8f), 0.6f);
         if (Hero.Instance != null) Hero.Instance.ResetDuel();
     }

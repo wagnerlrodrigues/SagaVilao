@@ -9,7 +9,7 @@ using UnityEngine;
 public static class SagaSkins
 {
     public static readonly string[] Names =
-        { "Tinta Roxa", "Brasa do Livro", "Conto de Inverno", "Autor Dourado" };
+        { "Tinta Eterna", "Capitulo em Chamas", "Pagina Congelada", "Autor Dourado" };
     public static readonly int[] Costs = { 0, 60, 120, 250 };
     static readonly float[] Hues = { -1f, 0.05f, 0.55f, 0.12f }; // -1 = original
 

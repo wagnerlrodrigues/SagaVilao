@@ -220,6 +220,15 @@ public class Hero : Enemy
         SagaAudio.Victory();
         SagaProgress.RegisterWin();
         SagaAchievements.Check();
+        string[] winLines = {
+            "Narrador: 'O Vilao venceu. Isso sera tratado como erro de impressao.'",
+            "Narrador: 'Fim do capitulo. Ninguem leu, ta? Foi um rascunho.'",
+            "Narrador: 'Eu avisei que o final era feliz. Tecnicamente, para alguem.'",
+            "Narrador: 'Parabens, Vilao. Vou ali chorar na margem.'" };
+        SagaFeedback.Toast(winLines[SagaProgress.Wins % winLines.Length], 3.6f);
+        if (VillainController.Instance != null &&
+            VillainController.Instance.Health >= VillainController.Instance.MaxHealth)
+            SagaAchievements.Unlock(1); // Nem um Arranhao
         Defeated = true;
         state = State.Dead;
         if (rig != null) rig.Dead = true;

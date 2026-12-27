@@ -19,10 +19,29 @@ public class SagaFlow : MonoBehaviour
     void Update()
     {
         SagaProgress.TickCombo(Time.unscaledDeltaTime);
-        if (State != FlowState.Playing) SagaSkins.HandleKeys();
-        if (State == FlowState.Title &&
-            (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space)))
-            StartDuel();
+        if (State != FlowState.Playing)
+        {
+            SagaSkins.HandleKeys();
+            if (TestHUD.ShowAchievements || TestHUD.ShowHelp)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Return))
+                { TestHUD.ShowAchievements = false; TestHUD.ShowHelp = false; SagaAudio.Ui(); }
+            }
+            else
+            {
+                if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W))
+                { TestHUD.MenuIndex = (TestHUD.MenuIndex + 4) % 5; SagaAudio.Ui(); }
+                if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S))
+                { TestHUD.MenuIndex = (TestHUD.MenuIndex + 1) % 5; SagaAudio.Ui(); }
+                if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A))
+                    TestHUD.AdjustMenuItem(-1);
+                if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D))
+                    TestHUD.AdjustMenuItem(1);
+                if (Input.GetKeyDown(KeyCode.Return))
+                    TestHUD.ActivateMenuItem(TestHUD.MenuIndex);
+            }
+        }
+        if (false) { }
         else if (State == FlowState.Playing &&
                  (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)))
         {
@@ -45,6 +64,9 @@ public class SagaFlow : MonoBehaviour
         State = FlowState.Playing;
         Time.timeScale = 1f;
         SagaProgress.FightStart = Time.time;
+        if (Hero.Instance != null) Hero.Instance.ResetDuel();
+        if (VillainController.Instance != null)
+            VillainController.Instance.ResetForDuel();
         SagaAudio.Ui();
         SagaFeedback.Toast(
             "Narrador: 'Era uma vez um heroi que sempre vencia. Ate hoje.'", 3.4f);
