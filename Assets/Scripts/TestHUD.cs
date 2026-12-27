@@ -40,7 +40,7 @@ public class TestHUD : MonoBehaviour
         if (SagaFlow.State != SagaFlow.FlowState.Playing)
         {
             DrawOverlay();
-            if (SagaFlow.State == SagaFlow.FlowState.Title) return;
+            return; // menu limpo: sem HUD do duelo por cima
         }
         VillainController player = VillainController.Instance;
         VillainCombat combat = VillainCombat.Instance;
@@ -223,7 +223,7 @@ public class TestHUD : MonoBehaviour
         var small = new GUIStyle(GUI.skin.label)
         { fontSize = 16, alignment = TextAnchor.MiddleCenter };
         var btn = new GUIStyle(GUI.skin.button)
-        { fontSize = 21, fontStyle = FontStyle.Bold };
+        { fontSize = 19, fontStyle = FontStyle.Bold };
         var btnSel = new GUIStyle(btn);
         btnSel.normal.textColor = new Color(1f, 0.85f, 0.35f);
 
@@ -281,16 +281,16 @@ public class TestHUD : MonoBehaviour
 
         string[] items = {
             SagaFlow.State == SagaFlow.FlowState.Title ? "JOGAR" : "CONTINUAR",
-            "Nivel do Heroi:  <  Nv." + SagaProgress.HeroLevel + " - " +
-                SagaProgress.HeroTitle(SagaProgress.HeroLevel) + "  >" +
-                "   (max Nv." + SagaProgress.UnlockedLevel + ")",
+            "Heroi:  < Nv." + SagaProgress.HeroLevel + " " +
+                SagaProgress.HeroTitle(SagaProgress.HeroLevel) + " >" +
+                "  (max " + SagaProgress.UnlockedLevel + ")",
             "Aparencia:  <  " + SagaSkins.Names[SagaSkins.Selected] + "  >",
             "Conquistas (" + SagaAchievements.UnlockedCount() + "/8)",
             "Como jogar" };
         for (int i = 0; i < items.Length; i++)
         {
             bool sel = MenuIndex == i;
-            if (GUI.Button(new Rect(cx - 280, y, 560, 48),
+            if (GUI.Button(new Rect(cx - 330, y, 660, 48),
                     (sel ? "> " : "") + items[i], sel ? btnSel : btn))
             {
                 MenuIndex = i;
