@@ -44,6 +44,18 @@ public static class SagaInput
                    Input.GetKeyDown(KeyCode.F) || Btn(9);
         }
     }
+    public static bool HeavyHeld
+    {
+        get { return Input.GetMouseButton(1) || Input.GetKey(KeyCode.JoystickButton3); }
+    }
+    public static bool DashDown
+    {
+        get { return Input.GetKeyDown(KeyCode.C) || Btn(6); }
+    }
+    public static bool ParryDown
+    {
+        get { return Input.GetKeyDown(KeyCode.G) || Input.GetMouseButtonDown(2); }
+    }
     public static bool PauseDown
     {
         get

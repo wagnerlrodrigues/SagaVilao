@@ -101,7 +101,19 @@ public class VillainCombat : MonoBehaviour
         }
         else if (!locked)
         {
-            if (SagaInput.HeavyDown) StartHeavy();
+            if (SagaInput.HeavyHeld)
+            {
+                chargeTimer += Time.deltaTime;
+                if (chargeTimer > 0.25f && chargeTimer < 1.25f)
+                    SimpleVFX.TrailPuff(transform.position + Vector3.up * 1.8f,
+                        new Color(0.75f, 0.45f, 1f, 0.8f), 0.45f);
+            }
+            else if (chargeTimer > 0f)
+            {
+                float charge = chargeTimer;
+                chargeTimer = 0f;
+                StartHeavy(charge);
+            }
             else if (bufferedClickTimer > 0f)
             {
                 bufferedClickTimer = 0f;
@@ -127,14 +139,28 @@ public class VillainCombat : MonoBehaviour
         comboIndex = lastHit ? 0 : comboIndex + 1;
     }
 
-    void StartHeavy()
+    float chargeTimer;
+    public float Charge01 { get { return Mathf.Clamp01(chargeTimer / 0.9f); } }
+
+    void StartHeavy(float charge = 0f)
     {
         SagaAudio.Swing();
         currentSwing = 4;
         attackDuration = HeavyDuration;
         attackTimer = HeavyDuration;
         comboIndex = 0;
-        ApplyHit(HeavyDamage, HeavyRange, HeavyAngle, 6f, true);
+        float k = Mathf.Clamp01((charge - 0.25f) / 0.65f);
+        float dmg = HeavyDamage + k * 24f; // Ruptura de Tinta ate +24
+        if (k > 0.1f)
+        {
+            SagaAudio.Heavy();
+            SimpleVFX.SpawnRing(transform.position,
+                new Color(0.8f, 0.45f, 1f, 0.95f), 3f + k * 2f, 0.6f);
+            if (VillainController.Instance != null)
+                VillainController.Instance.ExternalVelocity =
+                    transform.forward * (3f + k * 5f);
+        }
+        ApplyHit(dmg, HeavyRange + k * 0.5f, HeavyAngle, 6f + k * 5f, true);
     }
 
     void ApplyHit(float damage, float range, float angle, float knockForce, bool heavyHit)
@@ -166,7 +192,7 @@ public class VillainCombat : MonoBehaviour
                 heavyHit ? new Color(1f, 0.8f, 0.3f) : new Color(0.85f, 0.6f, 1f),
                 heavyHit ? 18 : 10);
             GainTinta(heavyHit ? 4f : 2f);
-            if (killed) { GainTinta(6f); SagaFeedback.HitStop(0.14f); SagaFeedback.Shake(0.3f); }
+            if (killed) { GainTinta(6f); SagaFeedback.SlowMo(0.22f, 0.55f); SagaFeedback.Shake(0.3f); }
         }
 
         // Game feel: hit-stop + tremor proporcionais ao golpe.

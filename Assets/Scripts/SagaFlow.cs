@@ -22,16 +22,33 @@ public class SagaFlow : MonoBehaviour
         if (State != FlowState.Playing)
         {
             SagaSkins.HandleKeys();
-            if (TestHUD.ShowAchievements || TestHUD.ShowHelp)
+            if (TestHUD.ShowEnding)
+            {
+                string[] names = { "REESCREVER", "APAGAR", "LIBERTAR" };
+                KeyCode[] ek = { KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3 };
+                for (int i = 0; i < 3; i++)
+                    if (Input.GetKeyDown(ek[i]))
+                    {
+                        PlayerPrefs.SetString("saga_ending", names[i]);
+                        PlayerPrefs.Save();
+                        TestHUD.ShowEnding = false;
+                        SagaAudio.Victory();
+                        SagaFeedback.Toast("Final escolhido: " + names[i] +
+                            ". A historia continua no modo desafio.", 4f);
+                    }
+            }
+            else if (TestHUD.ShowAchievements || TestHUD.ShowHelp ||
+                     TestHUD.ShowShop || TestHUD.ShowRecord)
             {
                 if (SagaInput.BackDown || SagaInput.ConfirmDown)
-                { TestHUD.ShowAchievements = false; TestHUD.ShowHelp = false; SagaAudio.Ui(); }
+                { TestHUD.ShowAchievements = false; TestHUD.ShowHelp = false;
+                  TestHUD.ShowShop = false; TestHUD.ShowRecord = false; SagaAudio.Ui(); }
             }
             else
             {
                 int mv = SagaInput.MenuVertical();
                 if (mv != 0)
-                { TestHUD.MenuIndex = (TestHUD.MenuIndex + mv + 5) % 5; SagaAudio.Ui(); }
+                { TestHUD.MenuIndex = (TestHUD.MenuIndex + mv + 7) % 7; SagaAudio.Ui(); }
                 int mh = SagaInput.MenuHorizontal();
                 if (mh != 0) TestHUD.AdjustMenuItem(mh);
                 if (SagaInput.ConfirmDown)

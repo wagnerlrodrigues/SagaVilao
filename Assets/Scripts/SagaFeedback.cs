@@ -36,6 +36,20 @@ public class SagaFeedback : MonoBehaviour
         hitStopping = false;
     }
 
+    public static void SlowMo(float scale = 0.25f, float realSeconds = 0.45f)
+    {
+        if (Instance != null && !Instance.hitStopping)
+            Instance.StartCoroutine(Instance.SlowMoRoutine(scale, realSeconds));
+    }
+    IEnumerator SlowMoRoutine(float scale, float realSeconds)
+    {
+        hitStopping = true;
+        Time.timeScale = scale;
+        yield return new WaitForSecondsRealtime(realSeconds);
+        if (SagaFlow.Playing) Time.timeScale = 1f;
+        hitStopping = false;
+    }
+
     public static void Shake(float amount)
     {
         if (Instance != null)

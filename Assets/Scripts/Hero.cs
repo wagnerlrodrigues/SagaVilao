@@ -87,6 +87,8 @@ public class Hero : Enemy
     public void ResetDuel()
     {
         SagaProgress.FightStart = Time.time;
+        SagaProgress.FightDamageDealt = 0f;
+        SagaProgress.FightDamageTaken = 0f;
         SagaBootstrap.ApplyArenaEvolution();
         ApplyLevel();
         MaxHealth = HeroHealth;
@@ -177,6 +179,7 @@ public class Hero : Enemy
         if (heavyHit) SagaAudio.Heavy(); else SagaAudio.Hit();
         DamageNumbers.Show(transform.position, amount, heavyHit || state == State.Stagger, false);
         SagaProgress.NoteComboHit();
+        SagaProgress.FightDamageDealt += amount;
         bool killed = base.TakeDamage(amount, knockDir, knockForce * 0.45f, heavyHit);
         if (!killed && Level >= 7 && Phase2 && Health < MaxHealth * 0.25f &&
             MoveSpeed < HeroSpeed * 1.35f)
@@ -220,6 +223,8 @@ public class Hero : Enemy
         SagaAudio.Victory();
         SagaProgress.RegisterWin();
         SagaAchievements.Check();
+        if (Level >= 10 && string.IsNullOrEmpty(PlayerPrefs.GetString("saga_ending", "")))
+            TestHUD.ShowEnding = true;
         string[] winLines = {
             "Narrador: 'O Vilao venceu. Isso sera tratado como erro de impressao.'",
             "Narrador: 'Fim do capitulo. Ninguem leu, ta? Foi um rascunho.'",
@@ -240,6 +245,15 @@ public class Hero : Enemy
             SimpleVFX.Burst(transform.position + Vector3.up * (3f + i * 0.14f) +
                 new Vector3(Random.Range(-2.4f, 2.4f), 0f, Random.Range(-2.4f, 2.4f)),
                 new Color(1f, 0.94f, 0.8f), 2);
+    }
+
+    public void Parried()
+    {
+        if (Defeated) return;
+        Posture += 34f;
+        SetState(State.Stagger, 1.15f);
+        SimpleVFX.SpawnDisc(transform.position, 1.4f,
+            new Color(0.6f, 0.9f, 1f, 0.9f), 0.5f);
     }
 
     void SetState(State s, float duration)

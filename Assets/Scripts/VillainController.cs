@@ -28,6 +28,8 @@ public class VillainController : MonoBehaviour
     public float Stamina { get; private set; }
     public float DodgeCost = 28f;
     public int Potions = 2;
+    float parryTimer;
+    public bool ParryActive { get { return parryTimer > 0f; } }
     public bool IsDodging { get { return dodgeTimer > 0f; } }
     /// <summary>Mira travada no Heroi (Tab/F alterna).</summary>
     public bool LockOn = true;
@@ -64,7 +66,17 @@ public class VillainController : MonoBehaviour
     public void TakeDamage(float amount)
     {
         if (Health <= 0f || IsDodging) return; // i-frames da esquiva
+        if (ParryActive)
+        {
+            parryTimer = 0f;
+            SagaAudio.Parry();
+            SagaFeedback.HitStop(0.07f);
+            SagaFeedback.Toast("Vilao: 'Li esse golpe antes. Pagina conhecida.'", 1.8f);
+            if (Hero.Instance != null) Hero.Instance.Parried();
+            return;
+        }
         Health -= amount;
+        SagaProgress.FightDamageTaken += amount;
         SagaAudio.Hurt();
         SagaProgress.BreakCombo();
         DamageNumbers.Show(transform.position, amount, false, true);
@@ -74,8 +86,18 @@ public class VillainController : MonoBehaviour
         if (Health <= 0f) RespawnAtEncounterStart();
     }
 
+    public void ApplyUpgrades()
+    {
+        MaxHealth = 100f + SagaUpgrades.Vida * 10f;
+        MaxStamina = 100f + SagaUpgrades.Energia * 12f;
+        Potions = 2 + SagaUpgrades.Essencia;
+        Health = MaxHealth;
+        Stamina = MaxStamina;
+    }
+
     public void ResetForDuel()
     {
+        ApplyUpgrades();
         cc.enabled = false;
         transform.position = spawnPos;
         cc.enabled = true;
@@ -157,6 +179,25 @@ public class VillainController : MonoBehaviour
                 move = dodgeDir * 11.5f;
             }
 
+            if (parryTimer > 0f) parryTimer -= Time.deltaTime;
+            if (SagaInput.ParryDown)
+            {
+                parryTimer = 0.28f;
+                SimpleVFX.SpawnDisc(transform.position, 1.5f,
+                    new Color(0.6f, 0.9f, 1f, 0.85f), 0.35f);
+            }
+            if (SagaInput.DashDown && Stamina >= 25f)
+            {
+                // Rasgo Sombrio: dash ofensivo.
+                Stamina -= 25f;
+                ExternalVelocity = transform.forward * 15f;
+                SagaAudio.Swing();
+                SimpleVFX.TrailPuff(transform.position + Vector3.up * 1.4f,
+                    new Color(0.55f, 0.3f, 0.95f, 0.85f), 0.7f);
+                if (Hero.Instance != null && !Hero.Instance.Defeated &&
+                    Vector3.Distance(transform.position, Hero.Instance.transform.position) < 3.4f)
+                    Hero.Instance.TakeDamage(12f, transform.forward, 4f, false);
+            }
             if (SagaInput.PotionDown && Potions > 0 && Health < MaxHealth)
             {
                 Potions--;

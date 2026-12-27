@@ -132,11 +132,16 @@ public class TestHUD : MonoBehaviour
                 hero.Defeated ? "" : "Postura (bloqueios enchem; cheia = guarda quebrada)");
             if (hero.Defeated)
             {
-                Panel(new Rect(Screen.width / 2f - 260f, Screen.height / 2f - 70f, 520f, 120f));
+                Panel(new Rect(Screen.width / 2f - 260f, Screen.height / 2f - 80f, 520f, 170f));
                 GUI.Label(new Rect(Screen.width / 2f - 240f, Screen.height / 2f - 48f, 480f, 40f),
                     "VITORIA DO VILAO! O final foi reescrito.");
                 GUI.Label(new Rect(Screen.width / 2f - 240f, Screen.height / 2f - 8f, 480f, 30f),
-                    "Aperte Enter para duelar de novo.");
+                    "Tempo: " + (Time.time - SagaProgress.FightStart).ToString("0") +
+                    "s   Dano causado: " + SagaProgress.FightDamageDealt.ToString("0") +
+                    "   Dano recebido: " + SagaProgress.FightDamageTaken.ToString("0") +
+                    "   Fragmentos: " + SagaProgress.Fragments);
+                GUI.Label(new Rect(Screen.width / 2f - 230, Screen.height / 2f + 52, 460, 24),
+                    "Aperte Enter/A para duelar de novo.");
             }
         }
 
@@ -208,6 +213,9 @@ public class TestHUD : MonoBehaviour
     public static int MenuIndex;
     public static bool ShowAchievements;
     public static bool ShowHelp;
+    public static bool ShowShop;
+    public static bool ShowRecord;
+    public static bool ShowEnding;
 
     void DrawOverlay()
     {
@@ -245,6 +253,64 @@ public class TestHUD : MonoBehaviour
                 ? "   Recorde: " + SagaProgress.BestTime.ToString("0") + "s" : ""), small);
         y += 42f;
 
+        if (ShowEnding)
+        {
+            GUI.Label(new Rect(cx - 460, y, 920, 34),
+                "O Heroi caiu no nivel maximo. O livro se fecha...", mid); y += 44f;
+            GUI.Label(new Rect(cx - 460, y, 920, 30),
+                "Heroi: 'Voce venceu... mas se eu nao sou mais o heroi, quem sou eu?'", small); y += 52f;
+            string[] endings = {
+                "1  REESCREVER - ele volta como personagem novo",
+                "2  APAGAR - ele some da historia",
+                "3  LIBERTAR - ele deixa de ser obrigado a ser o protagonista" };
+            foreach (string e in endings)
+            {
+                GUI.Label(new Rect(cx - 460, y, 920, 30), e, mid);
+                y += 40f;
+            }
+            y += 8f;
+            GUI.Label(new Rect(cx - 460, y, 920, 26),
+                "Pressione 1, 2 ou 3 para escrever a ultima pagina", small);
+            return;
+        }
+        if (ShowShop)
+        {
+            GUI.Label(new Rect(cx - 400, y, 800, 30),
+                "LOJA - Fragmentos: " + SagaProgress.Fragments, mid); y += 42f;
+            string[] lines = SagaUpgrades.Lines();
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (GUI.Button(new Rect(cx - 330, y, 660, 46), lines[i], btn))
+                    SagaUpgrades.Buy(i);
+                y += 56f;
+            }
+            y += 8f;
+            if (GUI.Button(new Rect(cx - 160, y, 320, 44), "Voltar (Esc)", btn))
+            { ShowShop = false; SagaAudio.Ui(); }
+            return;
+        }
+        if (ShowRecord)
+        {
+            GUI.Label(new Rect(cx - 400, y, 800, 30),
+                "REGISTRO - o que o Heroi aprendeu de voce", mid); y += 42f;
+            string[] rec = {
+                "Combo: " + SagaProgress.ComboHits + " acertos",
+                "Golpe pesado: " + SagaProgress.HeavyHits + " acertos",
+                "Aura Q: " + SagaProgress.AuraUses + " usos",
+                "Buff E: " + SagaProgress.BuffUses + " usos",
+                "Especial R: " + SagaProgress.UltUses + " usos",
+                "Curas interrompidas: " + SagaProgress.HealPunishes,
+                "Guardas quebradas: " + SagaAchievements.GuardBreaks };
+            foreach (string line in rec)
+            {
+                GUI.Label(new Rect(cx - 400, y, 800, 26), line, small);
+                y += 30f;
+            }
+            y += 8f;
+            if (GUI.Button(new Rect(cx - 160, y, 320, 44), "Voltar (Esc)", btn))
+            { ShowRecord = false; SagaAudio.Ui(); }
+            return;
+        }
         if (ShowAchievements)
         {
             GUI.Label(new Rect(cx - 400, y, 800, 30), "CONQUISTAS", mid); y += 36f;
@@ -263,7 +329,8 @@ public class TestHUD : MonoBehaviour
             GUI.Label(new Rect(cx - 400, y, 800, 30), "COMO JOGAR", mid); y += 40f;
             string[] help = {
                 "WASD mover    Mouse mirar    Tab/F trava a mira no Heroi",
-                "LMB combo de 4 golpes    RMB golpe pesado (quebra guarda)",
+                "LMB combo    RMB pesado (SEGURE p/ Ruptura de Tinta carregada)",
+                "C dash ofensivo (Rasgo Sombrio)    G/botao do meio parry do Vilao",
                 "Espaco/Shift esquiva com i-frames    V pocao de tinta (+35%)",
                 "Q Aura de Tinta    E Buff 2x    R Especial (100 de tinta)",
                 "Venca para o Heroi subir de nivel: ele aprende e tem medo.",
@@ -288,6 +355,8 @@ public class TestHUD : MonoBehaviour
                 "  (max " + SagaProgress.UnlockedLevel + ")",
             "Aparencia:  <  " + SagaSkins.Names[SagaSkins.Selected] + "  >",
             "Conquistas (" + SagaAchievements.UnlockedCount() + "/8)",
+            "Loja de melhorias",
+            "Registro do confronto",
             "Como jogar" };
         for (int i = 0; i < items.Length; i++)
         {
@@ -315,7 +384,9 @@ public class TestHUD : MonoBehaviour
         SagaAudio.Ui();
         if (i == 0) SagaFlow.StartDuel();
         else if (i == 3) ShowAchievements = true;
-        else if (i == 4) ShowHelp = true;
+        else if (i == 4) ShowShop = true;
+        else if (i == 5) ShowRecord = true;
+        else if (i == 6) ShowHelp = true;
     }
 
     public static void AdjustMenuItem(int dir)

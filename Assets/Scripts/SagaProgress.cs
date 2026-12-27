@@ -49,6 +49,8 @@ public static class SagaProgress
     public static int BestCombo { get; private set; }
     static float comboTimer;
     public static float FightStart;
+    public static float FightDamageDealt;
+    public static float FightDamageTaken;
     static bool loaded;
 
     public static void Load()
