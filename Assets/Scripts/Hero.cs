@@ -15,7 +15,7 @@ public class Hero : Enemy
     enum State { Chase, Strafe, Telegraph, Attack, Block, Roll, Jump, Dash, Stagger, Heal, Dead }
 
     [Header("Heroi")]
-    public float HeroHealth = 220f;
+    public float HeroHealth = 150f;
     public float HeroSpeed = 3.4f;
     public float SwordDamage = 11f;
     public float SlamDamage = 15f;
@@ -27,7 +27,17 @@ public class Hero : Enemy
     float rollCooldown, blockCooldown, jumpCooldown, dashCooldown, attackCooldown;
     float blockAge;
     bool parryWindowUsed;
-    bool potionUsed;
+    // Cura estilo soulslike: cargas limitadas, gole demorado e punivel.
+    public int EstusCharges { get; private set; }
+    public int EstusMax = 2;
+    public float EstusHealPercent = 0.28f;
+    float healCooldown;
+    bool healApplied;
+    // Postura: enche ao bloquear; cheia = quebra de guarda longa.
+    public float Posture { get; private set; }
+    public float PostureMax = 100f;
+    public bool Phase2 { get; private set; }
+    int healLineIndex;
     Vector3 rollDir, dashDir, jumpFrom, jumpTo;
     bool dashHitDone;
     Transform bodyTransform;
@@ -42,6 +52,7 @@ public class Hero : Enemy
         MaxHealth = HeroHealth;
         MoveSpeed = HeroSpeed;
         AttackDamage = SwordDamage;
+        EstusCharges = EstusMax;
         base.Awake();
         bodyTransform = transform.Find("Body");
         swordPivot = transform.Find("SwordPivot");
@@ -52,7 +63,10 @@ public class Hero : Enemy
     public void ResetDuel()
     {
         Defeated = false;
-        potionUsed = false;
+        EstusCharges = EstusMax;
+        Posture = 0f;
+        Phase2 = false;
+        healCooldown = 0f;
         state = State.Chase;
         Health = MaxHealth;
         transform.position = spawnPos;
@@ -81,6 +95,17 @@ public class Hero : Enemy
 
         if (state == State.Block && fromFront)
         {
+            Posture += heavyHit ? 55f : 26f;
+            if (Posture >= PostureMax)
+            {
+                Posture = 0f;
+                SetState(State.Stagger, 2.6f);
+                SagaFeedback.Toast("Narrador: 'A guarda dele se partiu como capa de livro velho! Isso nao estava no sumario!'");
+                SagaFeedback.HitStop(0.09f);
+                SagaFeedback.Shake(0.22f);
+                SimpleVFX.SpawnDisc(transform.position, 1.8f, new Color(1f, 0.75f, 0.2f, 0.95f), 0.7f);
+                return base.TakeDamage(amount * 0.6f, knockDir, knockForce * 0.7f, heavyHit);
+            }
             if (heavyHit)
             {
                 // Pesado quebra a guarda.
@@ -101,7 +126,26 @@ public class Hero : Enemy
             return base.TakeDamage(amount * 0.15f, Vector3.zero, 0f, heavyHit);
         }
 
+        if (state == State.Stagger) amount *= 1.5f; // janela de punicao
+        if (state == State.Heal && heavyHit && !healApplied)
+        {
+            // Interrompe o gole: a carga se perde, como num soulslike.
+            SetState(State.Stagger, 1.1f);
+            SagaFeedback.Toast("Heroi: 'Ei! Pausa para o lanche e regra de duelo!'");
+        }
         bool killed = base.TakeDamage(amount, knockDir, knockForce * 0.45f, heavyHit);
+        if (!killed && !Phase2 && Health < MaxHealth * 0.5f)
+        {
+            Phase2 = true;
+            MoveSpeed = HeroSpeed * 1.18f;
+            SagaFeedback.Toast("Narrador: 'O Heroi esta furioso! Isso nao estava no meu epilogo!'", 3.2f);
+            SagaFeedback.Shake(0.18f);
+            // A historia se quebra: o ceu e a neblina ficam roxos.
+            RenderSettings.fogColor = new Color(0.55f, 0.38f, 0.72f);
+            if (Camera.main != null)
+                Camera.main.backgroundColor = new Color(0.5f, 0.34f, 0.68f);
+            SimpleVFX.SpawnDisc(transform.position, 2.2f, new Color(1f, 0.35f, 0.3f, 0.85f), 0.8f);
+        }
 
         // Reacao defensiva: as vezes rola ou bloqueia apos apanhar.
         if (!killed && state != State.Stagger && state != State.Heal)
@@ -194,6 +238,8 @@ public class Hero : Enemy
         jumpCooldown -= Time.deltaTime;
         dashCooldown -= Time.deltaTime;
         attackCooldown -= Time.deltaTime;
+        healCooldown -= Time.deltaTime;
+        if (state != State.Block) Posture = Mathf.Max(0f, Posture - 7f * Time.deltaTime);
         decisionTimer -= Time.deltaTime;
         stateTimer -= Time.deltaTime;
 
@@ -289,23 +335,38 @@ public class Hero : Enemy
                 break;
             case State.Heal:
             {
-                if (stateTimer <= 0f)
+                // Gole soulslike: 1.9s no total, cura entra aos 1.0s.
+                // Pesado antes disso interrompe e a carga se perde.
+                if (!healApplied && stateTimer <= 0.9f)
                 {
-                    Health = Mathf.Min(MaxHealth, Health + MaxHealth * 0.3f);
-                    SimpleVFX.SpawnDisc(transform.position, 1.4f, new Color(0.4f, 1f, 0.5f, 0.8f), 0.7f);
-                    SetState(State.Chase, 0f);
+                    healApplied = true;
+                    Health = Mathf.Min(MaxHealth, Health + MaxHealth * EstusHealPercent);
+                    SimpleVFX.SpawnDisc(transform.position, 1.5f, new Color(1f, 0.85f, 0.3f, 0.9f), 0.8f);
+                    SimpleVFX.Burst(transform.position + Vector3.up * 1.2f,
+                        new Color(1f, 0.85f, 0.35f), 16);
                 }
+                if (stateTimer <= 0f) SetState(State.Chase, 0f);
                 break;
             }
             default: // Chase / Strafe
             {
                 Face(dirToPlayer, 7f);
 
-                // Pocao uma vez, com pouca vida e longe do Vilao.
-                if (!potionUsed && Health < MaxHealth * 0.35f && dist > 5f)
+                // Cura soulslike: com carga, vida baixa e espaco para o gole.
+                if (EstusCharges > 0 && healCooldown <= 0f &&
+                    Health < MaxHealth * 0.55f && dist > 4.2f)
                 {
-                    potionUsed = true;
-                    SetState(State.Heal, 1.6f);
+                    EstusCharges--;
+                    healCooldown = 6f;
+                    healApplied = false;
+                    string[] lines = {
+                        "Heroi: 'Glub, glub... Sabor de vitoria com um toque de panico!'",
+                        "Heroi: 'Nao me ataquem enquanto eu bebo! Educacao basica de duelo!'",
+                        "Heroi: 'Era a ultima dose. Eu juro. Ok, tenho mais uma.'",
+                        "Heroi: 'Vida recarregada! Onde eu estava? Ah, sim: ganhando.'" };
+                    SagaFeedback.Toast(lines[healLineIndex % lines.Length]);
+                    healLineIndex++;
+                    SetState(State.Heal, 1.9f);
                     break;
                 }
 

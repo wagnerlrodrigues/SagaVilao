@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="parShield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4d9bff"/>
+      <stop offset="1" stop-color="#173f8f"/>
+    </linearGradient>
+    <radialGradient id="parGlow" cx="0.5" cy="0.45" r="0.5">
+      <stop offset="0" stop-color="#fff3a0" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#ffb21a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="128" cy="120" r="112" fill="url(#parGlow)"/>
+  <path d="M128 30 L206 58 V126 C206 182 172 214 128 232 C84 214 50 182 50 126 V58 Z" fill="url(#parShield)" stroke="#0a1f45" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M128 48 L188 70 V124 C188 168 162 194 128 210 C94 194 68 168 68 124 V70 Z" fill="none" stroke="#ffd23a" stroke-width="6"/>
+  <path d="M128 54 L140 102 L188 90 L150 124 L196 140 L148 148 L172 192 L134 158 L128 206 L122 158 L84 192 L108 148 L60 140 L106 124 L68 90 L116 102 Z" fill="#ffd23a" stroke="#b86e00" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="128" cy="128" r="26" fill="#fff7c2" stroke="#b86e00" stroke-width="6"/>
+  <circle cx="128" cy="128" r="11" fill="#ffffff"/>
+  <path d="M40 40 L43 48 L51 51 L43 54 L40 62 L37 54 L29 51 L37 48 Z" fill="#fff7c2" stroke="#b86e00" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M216 40 L219 48 L227 51 L219 54 L216 62 L213 54 L205 51 L213 48 Z" fill="#fff7c2" stroke="#b86e00" stroke-width="3" stroke-linejoin="round"/>
+</svg>

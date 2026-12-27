@@ -26,3 +26,15 @@ renderizados para PNG em `Assets/Resources/Icons/` e usados no HUD.
 - **Pulo com Impacto** — Salta e cai com força, causando dano em área ao redor do ponto de aterrissagem.
 - **Investida Cortante** — Avança em linha reta com a espada, cortando tudo que estiver no caminho.
 - **Poção** — Bebe uma poção que recupera parte da vida, mas deixa o Herói vulnerável enquanto bebe.
+
+## Material 2 (Claude, 27/12/2026)
+
+Novos SVGs: poção de cura, stamina, logo do jogo, página de livro,
+página rasgada (checkpoint) e parry perfeito — ícones usados na HUD
+(poções do Herói, stamina, logo no painel).
+
+Falas de cura do Herói e do Narrador na quebra de guarda foram
+incorporadas ao jogo. Fases nomeadas pelo Claude: Herói Convicto →
+Herói Furioso → Herói Sem Final (fase 3 ainda não implementada).
+Paleta da arena: pergaminho #F2E4BF, tinta #2B1B3D, roxo #7B2CC9,
+azul #3D8BFF, dourado #F5C518, verde stamina #4CE05A.

@@ -28,6 +28,7 @@ só o Vilão contra **um Herói** com skills próprias, numa arena texturizada.
 | Mouse | Mirar (o Vilão gira para o mouse) |
 | Botão esquerdo | Combo de 4 golpes (cliques rápidos encadeiam) |
 | Botão direito | Ataque pesado direto |
+| Espaço ou Shift | Esquiva/rolamento com invencibilidade (custa stamina) |
 | Q | Aura: dano periódico + lentidão por 5 s (cooldown 12 s) |
 | E | Buff: 2x de dano por 10 s (cooldown 20 s) |
 | R | Especial: consome 100 de Tinta, canaliza e os ataques viram à distância por 12 s |
@@ -49,7 +50,11 @@ encontro com vida cheia e metade da tinta.
       estandarte; ataques à distância; tudo restaura ao encerrar
 - [ ] R sem tinta: não ativa (disco cinza de feedback)
 - [ ] Herói bloqueia (escudo visível), rola/desvia, pula com ataque em
-      área, dá investida e usa poção com pouca vida
+      área, dá investida e se cura estilo soulslike: 3 cargas de poção,
+      gole de 1,9 s que pode ser interrompido com golpe pesado
+- [ ] Barra de postura do Herói enche ao bloquear; cheia quebra a guarda
+- [ ] Abaixo de 50% de vida o Herói fica furioso (fase 2, mais rápido)
+- [ ] Esquiva do Vilão atravessa golpes sem dano e gasta stamina
 - [ ] Pesado (RMB/golpe 4) no escudo quebra a guarda e atordoa o Herói
 - [ ] Derrotar o Herói mostra a vitória; Enter reinicia o duelo
 - [ ] Câmera isométrica segue sem tremer; HUD mostra vida, tinta,

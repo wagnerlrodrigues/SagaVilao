@@ -19,6 +19,8 @@ public class IsoCameraFollow : MonoBehaviour
         }
         Vector3 want = Target.position + Offset;
         transform.position = Vector3.SmoothDamp(transform.position, want, ref velocity, SmoothTime);
+        if (SagaFeedback.Instance != null)
+            transform.position += SagaFeedback.Instance.ConsumeShakeOffset();
         transform.LookAt(Target.position + Vector3.up * 0.8f);
     }
 }

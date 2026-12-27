@@ -1,12 +1,17 @@
 using UnityEngine;
 
-/// <summary>HUD de teste (OnGUI): vida, tinta, cooldowns Q/E/R, combo.</summary>
+/// <summary>
+/// HUD do duelo: barras com "fantasma" de dano, stamina, tinta, icones
+/// com recarga visual, postura/estus do Heroi e falas (toast) embaixo.
+/// </summary>
 public class TestHUD : MonoBehaviour
 {
     AuraSkill aura;
     BuffSkill buff;
     UltimateSkill ult;
-    Texture2D iconQ, iconE, iconR, brasaoVilao, brasaoHeroi;
+    Texture2D iconQ, iconE, iconR, brasaoVilao, brasaoHeroi, iconPocao, iconStamina, logo;
+    float heroGhostFrac = 1f;
+    float playerGhostFrac = 1f;
 
     void Awake()
     {
@@ -15,6 +20,9 @@ public class TestHUD : MonoBehaviour
         iconR = SagaIcons.Get("icone-r-especial");
         brasaoVilao = SagaIcons.Get("brasao-vilao");
         brasaoHeroi = SagaIcons.Get("brasao-heroi");
+        iconPocao = SagaIcons.Get("icone-pocao");
+        iconStamina = SagaIcons.Get("icone-stamina");
+        logo = SagaIcons.Get("logo-saga-vilao");
         GameObject vilao = GameObject.Find("Vilao");
         if (vilao != null)
         {
@@ -30,69 +38,144 @@ public class TestHUD : MonoBehaviour
         VillainCombat combat = VillainCombat.Instance;
         if (player == null || combat == null) return;
 
-        GUI.Box(new Rect(10, 10, 430, 150), "Saga: Vilao - Duelo Vilao vs Heroi");
-        GUI.Label(new Rect(20, 35, 410, 22),
-            "WASD mover | Mouse mirar | LMB combo | RMB pesado | Q aura | E buff 2x | R especial");
+        // ---------- Painel do Vilao (canto superior esquerdo) ----------
+        Panel(new Rect(10, 10, 452, 178));
+        if (logo != null) GUI.DrawTexture(new Rect(14, 14, 52, 52), logo);
+        GUI.Label(new Rect(74, 16, 380, 22), "SAGA: VILAO  -  reescreva o final");
+        GUI.Label(new Rect(74, 38, 380, 22),
+            "WASD mover | Mouse mirar | LMB combo | RMB pesado | Espaco esquiva");
 
-        DrawBar(new Rect(20, 60, 260, 18), player.Health / player.MaxHealth,
-            new Color(0.85f, 0.25f, 0.35f),
+        float pFrac = player.Health / player.MaxHealth;
+        playerGhostFrac = Mathf.MoveTowards(playerGhostFrac, pFrac, 0.25f * Time.deltaTime);
+        if (pFrac > playerGhostFrac) playerGhostFrac = pFrac;
+        DrawBar(new Rect(20, 72, 280, 18), pFrac, playerGhostFrac,
+            new Color(0.88f, 0.28f, 0.38f),
             "Vida " + Mathf.CeilToInt(player.Health) + "/" + Mathf.CeilToInt(player.MaxHealth));
-        DrawBar(new Rect(20, 84, 260, 18), combat.Tinta / combat.MaxTinta,
-            new Color(0.6f, 0.35f, 1f),
+        if (iconStamina != null) GUI.DrawTexture(new Rect(302, 88, 22, 22), iconStamina);
+        DrawBar(new Rect(20, 94, 280, 12), player.Stamina / player.MaxStamina, 0f,
+            new Color(0.35f, 0.9f, 0.45f), "");
+        DrawBar(new Rect(20, 110, 280, 14), combat.Tinta / combat.MaxTinta, 0f,
+            new Color(0.62f, 0.38f, 1f),
             "Tinta " + Mathf.FloorToInt(combat.Tinta) + "/" + Mathf.CeilToInt(combat.MaxTinta));
 
-        string q = aura == null ? "-" : aura.IsActive ? "ATIVA " + aura.ActiveRemaining.ToString("0.0") + "s"
-            : aura.CooldownRemaining > 0f ? aura.CooldownRemaining.ToString("0.0") + "s" : "pronta";
-        string e = buff == null ? "-" : buff.IsActive ? "ATIVA " + buff.ActiveRemaining.ToString("0.0") + "s"
-            : buff.CooldownRemaining > 0f ? buff.CooldownRemaining.ToString("0.0") + "s" : "pronta";
-        string r = ult == null ? "-" : ult.IsChanneling ? "CANALIZANDO"
-            : ult.IsRangedActive ? "A DISTANCIA " + ult.RangedRemaining.ToString("0.0") + "s"
-            : ult.CooldownRemaining > 0f ? ult.CooldownRemaining.ToString("0.0") + "s"
-            : combat.Tinta >= ult.TintaCost ? "pronta" : "sem tinta";
+        DrawSkillIcon(new Rect(312, 70, 44, 44), iconQ, "Q",
+            aura == null ? 0f : aura.CooldownRemaining / Mathf.Max(0.01f, aura.Cooldown),
+            aura != null && aura.IsActive);
+        DrawSkillIcon(new Rect(362, 70, 44, 44), iconE, "E",
+            buff == null ? 0f : buff.CooldownRemaining / Mathf.Max(0.01f, buff.Cooldown),
+            buff != null && buff.IsActive);
+        DrawSkillIcon(new Rect(412, 70, 44, 44), iconR, "R",
+            ult == null ? 0f : ult.CooldownRemaining / Mathf.Max(0.01f, ult.Cooldown),
+            ult != null && (ult.IsRangedActive || ult.IsChanneling));
 
-        if (brasaoVilao != null) GUI.DrawTexture(new Rect(372, 34, 56, 56), brasaoVilao);
-        if (iconQ != null) GUI.DrawTexture(new Rect(292, 60, 40, 40), iconQ);
-        if (iconE != null) GUI.DrawTexture(new Rect(338, 60, 40, 40), iconE);
-        if (iconR != null) GUI.DrawTexture(new Rect(384, 60, 40, 40), iconR);
-        GUI.Label(new Rect(20, 108, 410, 22),
-            "Q aura: " + q + "   E buff: " + e + "   R especial: " + r);
-        // Barra do Heroi (chefao do duelo) no topo central.
+        GUI.Label(new Rect(20, 132, 432, 22),
+            "Combo: golpe " + (combat.NextComboIndex + 1) + "/4    Dano x" +
+            combat.DamageMultiplier.ToString("0.0") +
+            (combat.RangedMode ? "    ATAQUE A DISTANCIA!" : "") +
+            (player.IsDodging ? "    ESQUIVA!" : ""));
+        GUI.Label(new Rect(20, 154, 432, 22),
+            "Q aura   E buff 2x   R especial (100 de tinta)   Quebre a postura dele!");
+
+        // ---------- Barra do Heroi (chefao, topo central) ----------
         Hero hero = Hero.Instance;
         if (hero != null)
         {
-            float w = Mathf.Min(560f, Screen.width - 40f);
-            if (brasaoHeroi != null)
-                GUI.DrawTexture(new Rect((Screen.width - w) / 2f - 52f, 2f, 48f, 48f), brasaoHeroi);
-            DrawBar(new Rect((Screen.width - w) / 2f, 14f, w, 24f),
-                hero.Health / hero.MaxHealth, new Color(0.3f, 0.55f, 1f),
+            float w = Mathf.Min(600f, Screen.width - 160f);
+            float x = (Screen.width - w) / 2f;
+            if (brasaoHeroi != null) GUI.DrawTexture(new Rect(x - 58f, 4f, 52f, 52f), brasaoHeroi);
+            float hFrac = hero.Health / hero.MaxHealth;
+            heroGhostFrac = Mathf.MoveTowards(heroGhostFrac, hFrac, 0.18f * Time.deltaTime);
+            if (hFrac > heroGhostFrac) heroGhostFrac = hFrac;
+            string estus = "";
+            DrawBar(new Rect(x, 14f, w, 26f), hFrac, heroGhostFrac,
+                hero.Phase2 ? new Color(0.95f, 0.4f, 0.35f) : new Color(0.32f, 0.58f, 1f),
                 hero.Defeated ? "HEROI DERROTADO" :
-                "HEROI  " + Mathf.CeilToInt(hero.Health) + "/" + Mathf.CeilToInt(hero.MaxHealth) +
-                "   [" + hero.CurrentState + "]");
+                "O HEROI" + (hero.Phase2 ? " FURIOSO" : "") + "   " +
+                Mathf.CeilToInt(hero.Health) + "/" + Mathf.CeilToInt(hero.MaxHealth) +
+                "   " + estus);
+            if (iconPocao != null)
+                for (int i = 0; i < hero.EstusMax; i++)
+                {
+                    Color oldC = GUI.color;
+                    GUI.color = i < hero.EstusCharges ? Color.white : new Color(0.35f, 0.35f, 0.35f, 0.6f);
+                    GUI.DrawTexture(new Rect(x + w + 8f + i * 34f, 8f, 32f, 32f), iconPocao);
+                    GUI.color = oldC;
+                }
+            DrawBar(new Rect(x, 43f, w, 9f), hero.Posture / hero.PostureMax, 0f,
+                new Color(1f, 0.78f, 0.25f), "");
+            GUI.Label(new Rect(x, 53f, w, 20f),
+                hero.Defeated ? "" : "Postura (bloqueios enchem; cheia = guarda quebrada)");
             if (hero.Defeated)
             {
-                GUI.Label(new Rect(Screen.width / 2f - 220f, Screen.height / 2f - 40f, 440f, 40f),
+                Panel(new Rect(Screen.width / 2f - 260f, Screen.height / 2f - 70f, 520f, 120f));
+                GUI.Label(new Rect(Screen.width / 2f - 240f, Screen.height / 2f - 48f, 480f, 40f),
                     "VITORIA DO VILAO! O final foi reescrito.");
-                GUI.Label(new Rect(Screen.width / 2f - 220f, Screen.height / 2f, 440f, 30f),
+                GUI.Label(new Rect(Screen.width / 2f - 240f, Screen.height / 2f - 8f, 480f, 30f),
                     "Aperte Enter para duelar de novo.");
             }
         }
 
-        GUI.Label(new Rect(20, 130, 410, 22),
-            "Proximo golpe: " + (combat.NextComboIndex + 1) + "/4   Dano x" +
-            combat.DamageMultiplier.ToString("0.0") +
-            (combat.RangedMode ? "   ATAQUE A DISTANCIA ATIVO" : ""));
+        // ---------- Falas ----------
+        if (Time.time < SagaFeedback.ToastUntil && SagaFeedback.ToastText.Length > 0)
+        {
+            float tw = Mathf.Min(760f, Screen.width - 80f);
+            Panel(new Rect((Screen.width - tw) / 2f, Screen.height - 84f, tw, 52f));
+            GUI.Label(new Rect((Screen.width - tw) / 2f + 16f, Screen.height - 70f, tw - 32f, 40f),
+                SagaFeedback.ToastText);
+        }
     }
 
-    void DrawBar(Rect rect, float frac, Color color, string label)
+    void Panel(Rect rect)
+    {
+        Color old = GUI.color;
+        GUI.color = new Color(0.08f, 0.05f, 0.14f, 0.78f);
+        GUI.DrawTexture(rect, Texture2D.whiteTexture);
+        GUI.color = new Color(0.72f, 0.5f, 1f, 0.9f);
+        GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, 2f), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(rect.x, rect.y + rect.height - 2f, rect.width, 2f), Texture2D.whiteTexture);
+        GUI.color = old;
+    }
+
+    void DrawSkillIcon(Rect rect, Texture2D icon, string key, float cooldownFrac, bool active)
+    {
+        if (icon != null) GUI.DrawTexture(rect, icon);
+        Color old = GUI.color;
+        if (cooldownFrac > 0.01f)
+        {
+            GUI.color = new Color(0f, 0f, 0f, 0.72f);
+            float h = rect.height * Mathf.Clamp01(cooldownFrac);
+            GUI.DrawTexture(new Rect(rect.x, rect.y + rect.height - h, rect.width, h),
+                Texture2D.whiteTexture);
+        }
+        if (active)
+        {
+            GUI.color = new Color(1f, 0.85f, 0.3f, 0.95f);
+            GUI.DrawTexture(new Rect(rect.x - 2f, rect.y - 2f, rect.width + 4f, 3f), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(rect.x - 2f, rect.y + rect.height - 1f, rect.width + 4f, 3f), Texture2D.whiteTexture);
+        }
+        GUI.color = Color.white;
+        GUI.Label(new Rect(rect.x + 3f, rect.y + rect.height - 20f, 24f, 20f), key);
+        GUI.color = old;
+    }
+
+    void DrawBar(Rect rect, float frac, float ghostFrac, Color color, string label)
     {
         frac = Mathf.Clamp01(frac);
         Color old = GUI.color;
-        GUI.color = new Color(0f, 0f, 0f, 0.55f);
-        GUI.DrawTexture(rect, Texture2D.whiteTexture);
+        GUI.color = new Color(0f, 0f, 0f, 0.65f);
+        GUI.DrawTexture(new Rect(rect.x - 2f, rect.y - 2f, rect.width + 4f, rect.height + 4f),
+            Texture2D.whiteTexture);
+        if (ghostFrac > frac)
+        {
+            GUI.color = new Color(1f, 0.95f, 0.85f, 0.85f);
+            GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width * Mathf.Clamp01(ghostFrac), rect.height),
+                Texture2D.whiteTexture);
+        }
         GUI.color = color;
         GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width * frac, rect.height), Texture2D.whiteTexture);
         GUI.color = Color.white;
-        GUI.Label(new Rect(rect.x + 6, rect.y, rect.width, rect.height), label);
+        if (label.Length > 0)
+            GUI.Label(new Rect(rect.x + 8f, rect.y + 1f, rect.width, rect.height), label);
         GUI.color = old;
     }
 }

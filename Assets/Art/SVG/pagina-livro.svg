@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="pgVignette" cx="0.5" cy="0.5" r="0.72">
+      <stop offset="0" stop-color="#f7ecd0"/>
+      <stop offset="0.75" stop-color="#f2e4bf"/>
+      <stop offset="1" stop-color="#d9c08d"/>
+    </radialGradient>
+  </defs>
+  <rect x="4" y="4" width="248" height="248" fill="url(#pgVignette)"/>
+  <rect x="16" y="16" width="224" height="224" fill="none" stroke="#8a5a2b" stroke-width="5"/>
+  <rect x="28" y="28" width="200" height="200" fill="none" stroke="#b98a4a" stroke-width="3"/>
+  <circle cx="38" cy="38" r="6" fill="#c9962a" stroke="#5a3418" stroke-width="3"/>
+  <circle cx="218" cy="38" r="6" fill="#c9962a" stroke="#5a3418" stroke-width="3"/>
+  <circle cx="38" cy="218" r="6" fill="#c9962a" stroke="#5a3418" stroke-width="3"/>
+  <circle cx="218" cy="218" r="6" fill="#c9962a" stroke="#5a3418" stroke-width="3"/>
+  <g stroke="#9a7b4f" stroke-width="7" stroke-linecap="round" opacity="0.75">
+    <path d="M92 58 H196"/>
+    <path d="M52 84 H204"/>
+    <path d="M52 108 H182"/>
+    <path d="M52 132 H204"/>
+    <path d="M52 156 H146"/>
+    <path d="M52 188 H120"/>
+    <path d="M52 212 H196"/>
+  </g>
+  <rect x="48" y="40" width="34" height="34" rx="6" fill="#7b2cc9" stroke="#2b1b3d" stroke-width="5"/>
+  <path d="M56 66 C62 56 74 56 78 62 C74 70 62 72 56 66 Z" fill="#ffffff"/>
+  <circle cx="67" cy="63" r="4" fill="#2b1b3d"/>
+  <path d="M150 150 C160 136 188 138 196 154 C206 160 204 182 192 190 C184 204 160 204 152 192 C138 182 140 160 150 150 Z" fill="#3a2a5a" opacity="0.85"/>
+  <circle cx="138" cy="146" r="5" fill="#3a2a5a" opacity="0.8"/>
+  <circle cx="206" cy="140" r="4" fill="#3a2a5a" opacity="0.8"/>
+  <circle cx="198" cy="206" r="5" fill="#3a2a5a" opacity="0.8"/>
+  <path d="M4 4 L44 4 L4 44 Z" fill="#d9c08d"/>
+  <path d="M252 252 L212 252 L252 212 Z" fill="#d9c08d"/>
+</svg>

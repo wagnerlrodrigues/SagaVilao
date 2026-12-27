@@ -157,13 +157,19 @@ public class VillainCombat : MonoBehaviour
         {
             Vector3 dir = e.transform.position - transform.position;
             bool killed = e.TakeDamage(finalDamage, dir, knockForce, heavyHit);
+            SimpleVFX.Burst(e.transform.position + Vector3.up * 1.1f,
+                heavyHit ? new Color(1f, 0.8f, 0.3f) : new Color(0.85f, 0.6f, 1f),
+                heavyHit ? 18 : 10);
             GainTinta(heavyHit ? 4f : 2f);
-            if (killed) GainTinta(6f);
+            if (killed) { GainTinta(6f); SagaFeedback.HitStop(0.14f); SagaFeedback.Shake(0.3f); }
         }
 
-        // Hit-stop leve nos golpes pesados que acertam.
-        if (heavyHit && targets.Count > 0)
-            StartCoroutine(HitStop());
+        // Game feel: hit-stop + tremor proporcionais ao golpe.
+        if (targets.Count > 0)
+        {
+            SagaFeedback.HitStop(heavyHit ? 0.1f : 0.045f);
+            SagaFeedback.Shake(heavyHit ? 0.16f : 0.05f);
+        }
     }
 
     System.Collections.IEnumerator HitStop()

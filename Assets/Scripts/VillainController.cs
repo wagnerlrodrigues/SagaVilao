@@ -23,6 +23,16 @@ public class VillainController : MonoBehaviour
     /// <summary>Velocidade externa temporaria (investida do golpe 4).</summary>
     public Vector3 ExternalVelocity;
 
+    [Header("Esquiva / Stamina")]
+    public float MaxStamina = 100f;
+    public float Stamina { get; private set; }
+    public float DodgeCost = 28f;
+    public bool IsDodging { get { return dodgeTimer > 0f; } }
+    float dodgeTimer;
+    float dodgeCooldown;
+    Vector3 dodgeDir;
+    Transform bodyTransform;
+
     CharacterController cc;
     float verticalVelocity;
     Vector3 spawnPos;
@@ -35,7 +45,9 @@ public class VillainController : MonoBehaviour
         Instance = this;
         cc = GetComponent<CharacterController>();
         Health = MaxHealth;
+        Stamina = MaxStamina;
         spawnPos = transform.position;
+        bodyTransform = transform.Find("Body");
         Transform body = transform.Find("Body");
         if (body != null)
         {
@@ -46,7 +58,7 @@ public class VillainController : MonoBehaviour
 
     public void TakeDamage(float amount)
     {
-        if (Health <= 0f) return;
+        if (Health <= 0f || IsDodging) return; // i-frames da esquiva
         Health -= amount;
         hurtFlashTimer = 0.15f;
         if (VillainCombat.Instance != null) VillainCombat.Instance.GainTinta(5f);
@@ -60,6 +72,7 @@ public class VillainController : MonoBehaviour
         transform.position = spawnPos;
         cc.enabled = true;
         Health = MaxHealth;
+        Stamina = MaxStamina;
         ControlLocked = false;
         ExternalVelocity = Vector3.zero;
     }
@@ -87,8 +100,22 @@ public class VillainController : MonoBehaviour
                 bodyRenderer.material.color = hurtFlashTimer > 0f ? Color.white : baseColor;
         }
 
+        Stamina = Mathf.Min(MaxStamina, Stamina + 26f * Time.deltaTime);
+        dodgeCooldown -= Time.deltaTime;
+
         Vector3 move = Vector3.zero;
-        if (!ControlLocked)
+        if (dodgeTimer > 0f)
+        {
+            dodgeTimer -= Time.deltaTime;
+            move = dodgeDir * 11.5f;
+            if (bodyTransform != null)
+            {
+                float t = 1f - Mathf.Clamp01(dodgeTimer / 0.38f);
+                bodyTransform.localRotation = Quaternion.Euler(t * 360f, 0f, 0f);
+                if (dodgeTimer <= 0f) bodyTransform.localRotation = Quaternion.identity;
+            }
+        }
+        else if (!ControlLocked)
         {
             float h = Input.GetAxisRaw("Horizontal");
             float v = Input.GetAxisRaw("Vertical");
@@ -98,6 +125,19 @@ public class VillainController : MonoBehaviour
             move = (right * h + fwd * v);
             if (move.sqrMagnitude > 1f) move.Normalize();
             move *= MoveSpeed;
+
+            // Esquiva/rolamento: Espaco ou Shift, custa stamina, i-frames.
+            if ((Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.LeftShift)) &&
+                dodgeCooldown <= 0f && Stamina >= DodgeCost)
+            {
+                Stamina -= DodgeCost;
+                dodgeCooldown = 0.55f;
+                dodgeTimer = 0.38f;
+                dodgeDir = move.sqrMagnitude > 0.1f ? move.normalized : transform.forward;
+                SimpleVFX.Burst(transform.position + Vector3.up * 0.4f,
+                    new Color(0.75f, 0.55f, 1f), 8);
+                move = dodgeDir * 11.5f;
+            }
 
             AimAtMouse();
         }

@@ -86,6 +86,29 @@ public static class SimpleVFX
         life.Duration = duration;
     }
 
+    /// <summary>Explosao de particulas simples (esferinhas com gravidade).</summary>
+    public static void Burst(Vector3 pos, Color color, int count = 12)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            GameObject p = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            p.name = "VFXParticle";
+            Collider c = p.GetComponent<Collider>();
+            if (c != null) Object.Destroy(c);
+            float size = 0.07f + Random.value * 0.09f;
+            p.transform.position = pos;
+            p.transform.localScale = new Vector3(size, size, size);
+            Renderer r = p.GetComponent<Renderer>();
+            if (r != null) r.material = OpaqueMat(color);
+            ParticleMover mover = p.AddComponent<ParticleMover>();
+            mover.Velocity = new Vector3(
+                (Random.value - 0.5f) * 4.4f,
+                1.6f + Random.value * 2.8f,
+                (Random.value - 0.5f) * 4.4f);
+            mover.Life = 0.45f + Random.value * 0.35f;
+        }
+    }
+
     public static void SpawnDamageNumber(Vector3 pos, float amount, Color color)
     {
         var go = new GameObject("VFX_Damage");
@@ -105,5 +128,18 @@ public static class SimpleVFX
         var m = new Material(Shader.Find("Standard"));
         m.color = color;
         return m;
+    }
+}
+
+public class ParticleMover : MonoBehaviour
+{
+    public Vector3 Velocity;
+    public float Life = 0.6f;
+    void Update()
+    {
+        Life -= Time.deltaTime;
+        Velocity.y -= 9f * Time.deltaTime;
+        transform.position += Velocity * Time.deltaTime;
+        if (Life <= 0f) Destroy(gameObject);
     }
 }

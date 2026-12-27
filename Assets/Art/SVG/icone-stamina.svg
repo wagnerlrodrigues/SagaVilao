@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="sGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#c9ff9e" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#2ecc4a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sFlame" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#0f9d3a"/>
+      <stop offset="0.55" stop-color="#4ce05a"/>
+      <stop offset="1" stop-color="#c9ff5e"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="114" fill="url(#sGlow)"/>
+  <path d="M128 20 C146 58 196 88 196 146 C196 194 166 226 128 226 C90 226 60 194 60 146 C60 104 88 84 100 50 C108 78 124 86 132 70 C124 50 122 34 128 20 Z" fill="url(#sFlame)" stroke="#0b4d20" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M128 78 C142 104 164 118 164 150 C164 180 148 200 128 200 C108 200 92 180 92 150 C92 126 108 112 116 94 C122 110 134 112 138 100 C134 90 132 84 128 78 Z" fill="#eaffc2"/>
+  <path d="M138 92 L104 150 H126 L114 192 L158 128 H134 Z" fill="#0f9d3a" stroke="#0b4d20" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M46 60 L50 72 L62 76 L50 80 L46 92 L42 80 L30 76 L42 72 Z" fill="#eaffc2" stroke="#0b7a2c" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M208 160 L211 168 L219 171 L211 174 L208 182 L205 174 L197 171 L205 168 Z" fill="#eaffc2" stroke="#0b7a2c" stroke-width="3" stroke-linejoin="round"/>
+</svg>

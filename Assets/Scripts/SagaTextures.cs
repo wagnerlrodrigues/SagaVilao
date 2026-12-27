@@ -9,7 +9,7 @@ using UnityEngine;
 /// </summary>
 public static class SagaTextures
 {
-    public enum Kind { Grass, Stone, Wood, Fabric, Metal, Leaf, Skin }
+    public enum Kind { Grass, Stone, Wood, Fabric, Metal, Leaf, Skin, Paper, Cobble, Roof }
 
     static readonly Dictionary<string, Texture2D> Cache = new Dictionary<string, Texture2D>();
     const int Size = 256;
@@ -105,6 +105,30 @@ public static class SagaTextures
                 float blob = Noise(x / 18, y / 18, 13);
                 float v = blob > 0.55f ? 1.02f : 0.68f + n * 0.25f;
                 return new Color(0.5f * v, 0.92f * v, 0.48f * v);
+            }
+            case Kind.Paper:
+            {
+                // Pagina de livro antigo: creme, linhas de texto, margem.
+                float line = (y % 18 < 3 && x > 26 && x < 230 &&
+                              Noise(x / 22, y / 18, 21) > 0.18f) ? -0.34f : 0f;
+                float margin = (x == 20 || x == 21) ? -0.22f : 0f;
+                float stain = Noise(x / 42, y / 42, 23) > 0.78f ? -0.1f : 0f;
+                float v = 0.97f + fine * 0.04f + line + margin + stain;
+                return new Color(v, v * 0.93f, v * 0.78f);
+            }
+            case Kind.Cobble:
+            {
+                int cx = x % 52, cy = y % 52;
+                float d = Mathf.Abs(cx - 26) + Mathf.Abs(cy - 26);
+                float v = d > 24f ? 0.45f : 0.72f + n * 0.34f;
+                return new Color(v * 0.94f, v * 0.93f, v * 1.02f);
+            }
+            case Kind.Roof:
+            {
+                int row = y / 42;
+                float shingle = ((x + row * 26) % 52 < 4 || y % 42 < 4) ? -0.3f : 0f;
+                float v = 0.88f + n * 0.2f + shingle;
+                return new Color(v, v * 0.72f, v * 0.62f);
             }
             default: // Skin
             {
