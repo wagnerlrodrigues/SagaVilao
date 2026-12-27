@@ -159,6 +159,7 @@ public class VillainCombat : MonoBehaviour
         {
             Vector3 dir = e.transform.position - transform.position;
             bool killed = e.TakeDamage(finalDamage, dir, knockForce, heavyHit);
+            if (heavyHit) SagaProgress.NoteHeavy(); else SagaProgress.NoteCombo();
             SimpleVFX.Burst(e.transform.position + Vector3.up * 1.1f,
                 heavyHit ? new Color(1f, 0.8f, 0.3f) : new Color(0.85f, 0.6f, 1f),
                 heavyHit ? 18 : 10);

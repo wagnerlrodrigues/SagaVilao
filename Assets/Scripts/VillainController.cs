@@ -28,6 +28,8 @@ public class VillainController : MonoBehaviour
     public float Stamina { get; private set; }
     public float DodgeCost = 28f;
     public bool IsDodging { get { return dodgeTimer > 0f; } }
+    /// <summary>Mira travada no Heroi (Tab/F alterna).</summary>
+    public bool LockOn = true;
     float dodgeTimer;
     float dodgeCooldown;
     Vector3 dodgeDir;
@@ -89,6 +91,8 @@ public class VillainController : MonoBehaviour
         Health = MaxHealth;
         if (VillainCombat.Instance != null)
             VillainCombat.Instance.SetTinta(VillainCombat.Instance.Tinta * 0.5f);
+        SagaProgress.RegisterDeath();
+        SagaFeedback.Toast("Narrador: 'Pagina rasgada! O Vilao volta... e o Heroi comemora cedo demais.'", 3f);
         SimpleVFX.SpawnDisc(transform.position, 1.4f, new Color(0.65f, 0.4f, 1f, 0.8f), 0.6f);
         if (Hero.Instance != null) Hero.Instance.ResetDuel();
     }
@@ -141,7 +145,23 @@ public class VillainController : MonoBehaviour
                 move = dodgeDir * 11.5f;
             }
 
-            AimAtMouse();
+            if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.F))
+            {
+                LockOn = !LockOn;
+                SagaFeedback.Toast(LockOn
+                    ? "Mira travada no Heroi (Tab/F destrava)"
+                    : "Mira livre no mouse (Tab/F trava no Heroi)", 1.6f);
+            }
+            if (LockOn && Hero.Instance != null && !Hero.Instance.Defeated)
+            {
+                Vector3 dir = Hero.Instance.transform.position - transform.position;
+                dir.y = 0f;
+                if (dir.sqrMagnitude > 0.04f)
+                    transform.rotation = Quaternion.Slerp(transform.rotation,
+                        Quaternion.LookRotation(dir.normalized),
+                        1f - Mathf.Exp(-TurnSpeed * Time.deltaTime));
+            }
+            else AimAtMouse();
         }
 
         if (cc.isGrounded) verticalVelocity = -1f;

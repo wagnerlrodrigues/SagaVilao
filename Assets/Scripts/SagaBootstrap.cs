@@ -17,6 +17,8 @@ public class SagaBootstrap : MonoBehaviour
         BuildCameraAndLight(vilao.transform);
         gameObject.AddComponent<SagaFeedback>();
         gameObject.AddComponent<DustMotes>();
+        BuildLockIndicator();
+        SagaProgress.Load();
         gameObject.AddComponent<TestHUD>();
         SagaFeedback.Toast("Narrador: \"E entao o Heroi venceu e viveram felizes... Ei, vilao, larga esse livro!\"", 4.5f);
     }
@@ -197,6 +199,145 @@ public class SagaBootstrap : MonoBehaviour
         Primitive(PrimitiveType.Cube, "CasaPorta", null,
             house + new Vector3(0f, 1.05f, -1.85f), new Vector3(1f, 2.1f, 0.12f),
             new Color(0.55f, 0.35f, 0.2f), SagaTextures.Kind.Wood, 1f);
+
+        // Letras flutuantes do livro vivo.
+        string letters = "SAGAVILAOEHROI";
+        for (int i = 0; i < letters.Length; i++)
+        {
+            float a = i * Mathf.PI * 2f / letters.Length;
+            var letterGo = new GameObject("Letra" + i);
+            letterGo.transform.position = new Vector3(
+                Mathf.Cos(a) * 14.5f, 3.4f + (i % 3) * 0.8f, Mathf.Sin(a) * 14.5f);
+            TextMesh tm = letterGo.AddComponent<TextMesh>();
+            tm.text = letters[i].ToString();
+            tm.fontSize = 64;
+            tm.characterSize = 0.14f;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.color = i % 2 == 0
+                ? new Color(0.55f, 0.32f, 0.9f) : new Color(0.95f, 0.75f, 0.3f);
+            letterGo.AddComponent<FloatingLetter>();
+        }
+
+        // Pilhas de livros gigantes como cobertura/decoracao.
+        BuildBookStack(new Vector3(-10.5f, 0f, 4f), 0.4f);
+        BuildBookStack(new Vector3(10.5f, 0f, -5f), -0.3f);
+        BuildBookStack(new Vector3(6f, 0f, 11f), 0.9f);
+
+        // Tinteiro e pena gigantes num canto.
+        Primitive(PrimitiveType.Cylinder, "Tinteiro", null,
+            new Vector3(11f, 0.55f, 10.5f), new Vector3(1.5f, 1.1f, 1.5f),
+            new Color(0.16f, 0.12f, 0.3f), SagaTextures.Kind.Metal, 1f);
+        GameObject ink = Primitive(PrimitiveType.Cylinder, "TintaTopo", null,
+            new Vector3(11f, 1.12f, 10.5f), new Vector3(1.25f, 0.06f, 1.25f),
+            new Color(0.45f, 0.2f, 0.85f));
+        Destroy(ink.GetComponent<Collider>());
+        GameObject quill = Cone("Pena", null,
+            new Vector3(11.5f, 1.1f, 10.2f), 0.42f, 2.6f,
+            new Color(0.97f, 0.95f, 0.9f));
+        quill.transform.localRotation = Quaternion.Euler(24f, 0f, -32f);
+        quill.transform.localScale = new Vector3(1f, 1f, 0.35f);
+
+        // Velas flutuantes com luz quente.
+        for (int i = 0; i < 6; i++)
+        {
+            float a = i * Mathf.PI * 2f / 6f + 0.5f;
+            Vector3 pos = new Vector3(Mathf.Cos(a) * 13f, 2.6f + (i % 2), Mathf.Sin(a) * 13f);
+            GameObject candle = Primitive(PrimitiveType.Cylinder, "Vela" + i, null,
+                pos, new Vector3(0.34f, 0.85f, 0.34f),
+                new Color(0.98f, 0.93f, 0.82f), SagaTextures.Kind.Fabric, 1f);
+            Destroy(candle.GetComponent<Collider>());
+            candle.AddComponent<FloatingLetter>();
+            GameObject flame = Primitive(PrimitiveType.Sphere, "VelaChama" + i, candle.transform,
+                new Vector3(0f, 0.62f, 0f), new Vector3(0.24f, 0.4f, 0.24f),
+                new Color(1f, 0.72f, 0.3f));
+            Destroy(flame.GetComponent<Collider>());
+        }
+
+        // Pocas de tinta borbulhantes nas quinas (Gemini).
+        Vector3[] inkCorners = {
+            new Vector3(-12.5f, 0f, -12.5f), new Vector3(12.5f, 0f, -12.5f),
+            new Vector3(-12.5f, 0f, 12.5f), new Vector3(12.5f, 0f, 12.5f) };
+        foreach (Vector3 corner in inkCorners)
+        {
+            GameObject pool = Primitive(PrimitiveType.Cylinder, "PocaTinta", null,
+                corner + Vector3.up * 0.06f, new Vector3(3.4f, 0.08f, 3.4f),
+                new Color(0.1f, 0.07f, 0.18f));
+            Destroy(pool.GetComponent<Collider>());
+            pool.AddComponent<InkPool>();
+        }
+
+        // Fitilho/marca-paginas vermelho gigante ondulando.
+        for (int i = 0; i < 9; i++)
+        {
+            GameObject seg = Primitive(PrimitiveType.Cube, "Fitilho" + i, null,
+                new Vector3(-15.5f + i * 0.15f, 5.2f - i * 0.55f, -14.5f - i * 0.4f),
+                new Vector3(1.1f, 0.7f, 0.06f),
+                new Color(0.72f, 0.2f, 0.2f), SagaTextures.Kind.Fabric, 1f);
+            Destroy(seg.GetComponent<Collider>());
+            BannerWave wave = seg.AddComponent<BannerWave>();
+            wave.Phase = i * 0.55f;
+        }
+
+        // Arcos de paginas nas entradas da arena.
+        BuildPageArch(new Vector3(0f, 0f, -13.4f), 0f);
+        BuildPageArch(new Vector3(0f, 0f, 13.4f), 180f);
+    }
+
+    void BuildBookStack(Vector3 pos, float yaw)
+    {
+        Color[] covers = {
+            new Color(0.55f, 0.25f, 0.75f), new Color(0.25f, 0.45f, 0.9f),
+            new Color(0.85f, 0.35f, 0.3f), new Color(0.3f, 0.65f, 0.45f) };
+        float y = 0f;
+        for (int i = 0; i < 4; i++)
+        {
+            float w = 2.5f - i * 0.32f;
+            GameObject book = Primitive(PrimitiveType.Cube, "Livro" + i, null,
+                pos + Vector3.up * (y + 0.3f), new Vector3(w, 0.6f, w * 0.78f),
+                covers[i % covers.Length], SagaTextures.Kind.Fabric, 1f);
+            book.transform.localRotation = Quaternion.Euler(0f, yaw * 57f + i * 13f, 0f);
+            GameObject pages = Primitive(PrimitiveType.Cube, "LivroPaginas" + i, null,
+                pos + Vector3.up * (y + 0.3f), new Vector3(w * 0.94f, 0.46f, w * 0.72f),
+                Color.white, SagaTextures.Kind.Paper, 1f);
+            pages.transform.localRotation = book.transform.localRotation;
+            Destroy(pages.GetComponent<Collider>());
+            y += 0.62f;
+        }
+    }
+
+    void BuildPageArch(Vector3 pos, float yaw)
+    {
+        var arch = new GameObject("ArcoPaginas");
+        arch.transform.position = pos;
+        arch.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        for (int i = 0; i < 7; i++)
+        {
+            float t = i / 6f;
+            float a = Mathf.Lerp(-72f, 72f, t) * Mathf.Deg2Rad;
+            GameObject page = Primitive(PrimitiveType.Cube, "ArcoPagina" + i, arch.transform,
+                new Vector3(Mathf.Sin(a) * 4.6f, Mathf.Cos(a) * 4.6f, 0f),
+                new Vector3(1.5f, 2.1f, 0.08f),
+                Color.white, SagaTextures.Kind.Paper, 1f);
+            page.transform.localRotation = Quaternion.Euler(0f, 0f, -a * Mathf.Rad2Deg);
+            Destroy(page.GetComponent<Collider>());
+        }
+    }
+
+    void BuildLockIndicator()
+    {
+        GameObject ring = Primitive(PrimitiveType.Cylinder, "LockRing", null,
+            Vector3.zero, new Vector3(1.7f, 0.05f, 1.7f),
+            new Color(1f, 0.82f, 0.3f, 0.85f));
+        Destroy(ring.GetComponent<Collider>());
+        ring.GetComponent<Renderer>().material =
+            new Material(Shader.Find("Sprites/Default")) { color = new Color(1f, 0.82f, 0.3f, 0.8f) };
+        GameObject diamond = Primitive(PrimitiveType.Cube, "LockDiamond", null,
+            Vector3.zero, new Vector3(0.3f, 0.3f, 0.3f),
+            new Color(1f, 0.82f, 0.3f));
+        Destroy(diamond.GetComponent<Collider>());
+        LockIndicator indicator = gameObject.AddComponent<LockIndicator>();
+        indicator.Ring = ring.transform;
+        indicator.Diamond = diamond.transform;
     }
 
     void BuildBanner(Vector3 pos, Color color, string name)

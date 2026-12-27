@@ -38,3 +38,8 @@ incorporadas ao jogo. Fases nomeadas pelo Claude: Herói Convicto →
 Herói Furioso → Herói Sem Final (fase 3 ainda não implementada).
 Paleta da arena: pergaminho #F2E4BF, tinta #2B1B3D, roxo #7B2CC9,
 azul #3D8BFF, dourado #F5C518, verde stamina #4CE05A.
+
+## Rodada 3 — nivel/medo/contador (Claude, 2026-12-27)
+SVGs: caveira-mortes, nivel, medo, capa-couro.
+Titulos do Heroi Nv1-10 adotados no SagaProgress (Convicto ... Autor do
+Proprio Final). Falas de retorno/narrador no Hero.ResetDuel.

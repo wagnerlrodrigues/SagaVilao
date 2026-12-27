@@ -59,6 +59,7 @@ public class AuraSkill : MonoBehaviour
 
     void Activate()
     {
+        SagaProgress.NoteAura();
         activeTimer = Duration;
         cooldownTimer = Cooldown;
         tickTimer = 0f;

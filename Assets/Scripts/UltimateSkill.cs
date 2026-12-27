@@ -71,6 +71,7 @@ public class UltimateSkill : MonoBehaviour
             SimpleVFX.SpawnDisc(transform.position, 0.8f, new Color(0.5f, 0.5f, 0.5f, 0.6f), 0.3f);
             return;
         }
+        SagaProgress.NoteUlt();
         combat.SetTinta(combat.Tinta - TintaCost);
         cooldownTimer = Cooldown;
         channelTimer = ChannelTime;

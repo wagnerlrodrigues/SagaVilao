@@ -10,6 +10,7 @@ public class TestHUD : MonoBehaviour
     BuffSkill buff;
     UltimateSkill ult;
     Texture2D iconQ, iconE, iconR, brasaoVilao, brasaoHeroi, iconPocao, iconStamina, logo;
+    Texture2D iconCaveira, iconNivel;
     float heroGhostFrac = 1f;
     float playerGhostFrac = 1f;
 
@@ -23,6 +24,8 @@ public class TestHUD : MonoBehaviour
         iconPocao = SagaIcons.Get("icone-pocao");
         iconStamina = SagaIcons.Get("icone-stamina");
         logo = SagaIcons.Get("logo-saga-vilao");
+        iconCaveira = SagaIcons.Get("caveira-mortes");
+        iconNivel = SagaIcons.Get("nivel");
         GameObject vilao = GameObject.Find("Vilao");
         if (vilao != null)
         {
@@ -73,8 +76,13 @@ public class TestHUD : MonoBehaviour
             combat.DamageMultiplier.ToString("0.0") +
             (combat.RangedMode ? "    ATAQUE A DISTANCIA!" : "") +
             (player.IsDodging ? "    ESQUIVA!" : ""));
+        if (iconCaveira != null) GUI.DrawTexture(new Rect(392, 118, 30, 30), iconCaveira);
+        if (iconNivel != null) GUI.DrawTexture(new Rect(424, 118, 30, 30), iconNivel);
         GUI.Label(new Rect(20, 154, 432, 22),
-            "Q aura   E buff 2x   R especial (100 de tinta)   Quebre a postura dele!");
+            "Q aura   E buff 2x   R especial   Tab/F mira   Vitorias: " +
+            SagaProgress.Wins + "   Mortes: " + SagaProgress.Deaths +
+            (SagaProgress.BestTime > 0f
+                ? "   Recorde: " + SagaProgress.BestTime.ToString("0") + "s" : ""));
 
         // ---------- Barra do Heroi (chefao, topo central) ----------
         Hero hero = Hero.Instance;
@@ -91,7 +99,8 @@ public class TestHUD : MonoBehaviour
             DrawBar(new Rect(x, bossY, w, 26f), hFrac, heroGhostFrac,
                 hero.Phase2 ? new Color(0.95f, 0.4f, 0.35f) : new Color(0.32f, 0.58f, 1f),
                 hero.Defeated ? "HEROI DERROTADO" :
-                "O HEROI" + (hero.Phase2 ? " FURIOSO" : "") + "   " +
+                SagaProgress.HeroTitle(hero.Level).ToUpper() + "  Nv." + hero.Level +
+                (hero.Phase2 ? " FURIOSO" : "") + "   " +
                 Mathf.CeilToInt(hero.Health) + "/" + Mathf.CeilToInt(hero.MaxHealth) +
                 "   " + estus);
             if (iconPocao != null)

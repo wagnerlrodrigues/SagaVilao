@@ -23,7 +23,12 @@ public class BuffSkill : MonoBehaviour
         bool locked = VillainController.Instance != null && VillainController.Instance.ControlLocked;
         if (!locked && !IsActive && cooldownTimer <= 0f && Input.GetKeyDown(Key))
         {
+            SagaProgress.NoteBuff();
             activeTimer = Duration;
+            SimpleVFX.SpawnRing(transform.position,
+                new Color(1f, 0.62f, 0.25f, 0.9f), 2.6f, 0.5f);
+            SimpleVFX.Burst(transform.position + Vector3.up * 1.6f,
+                new Color(1f, 0.7f, 0.3f), 20);
             cooldownTimer = Cooldown;
             if (VillainCombat.Instance != null)
                 VillainCombat.Instance.DamageMultiplier = Multiplier;

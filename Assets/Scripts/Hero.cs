@@ -38,6 +38,9 @@ public class Hero : Enemy
     public float PostureMax = 100f;
     public bool Phase2 { get; private set; }
     int healLineIndex;
+    public int Level { get; private set; } = 1;
+    float fear;            // 0 corajoso .. 1 apavorado
+    float preferredRange = 2.0f;
     Vector3 rollDir, dashDir, jumpFrom, jumpTo;
     bool dashHitDone;
     Transform bodyTransform;
@@ -51,6 +54,8 @@ public class Hero : Enemy
     protected override void Awake()
     {
         Instance = this;
+        SagaProgress.Load();
+        ApplyLevel();
         MaxHealth = HeroHealth;
         MoveSpeed = HeroSpeed;
         AttackDamage = SwordDamage;
@@ -63,8 +68,29 @@ public class Hero : Enemy
         if (sh != null) { shield = sh.gameObject; shield.SetActive(false); }
     }
 
+    /// <summary>Nivel/aprendizado: cada derrota ele volta mais forte e esperto.</summary>
+    void ApplyLevel()
+    {
+        Level = SagaProgress.HeroLevel;
+        int lv = Level - 1;
+        HeroHealth = 150f + lv * 14f;
+        SwordDamage = 11f * (1f + lv * 0.06f);
+        SlamDamage = 15f * (1f + lv * 0.06f);
+        DashDamage = 13f * (1f + lv * 0.06f);
+        HeroSpeed = 3.4f * (1f + lv * 0.02f);
+        EstusMax = Level >= 6 ? 3 : 2;
+        // Medo cresce com o nivel (ele lembra das derrotas) e com a vida baixa.
+        fear = Mathf.Clamp01(lv * 0.09f);
+        preferredRange = 2.0f + fear * 1.5f;
+    }
+
     public void ResetDuel()
     {
+        SagaProgress.FightStart = Time.time;
+        ApplyLevel();
+        MaxHealth = HeroHealth;
+        MoveSpeed = HeroSpeed;
+        AttackDamage = SwordDamage;
         Defeated = false;
         if (rig != null) rig.Dead = false;
         EstusCharges = EstusMax;
@@ -135,6 +161,7 @@ public class Hero : Enemy
         {
             // Interrompe o gole: a carga se perde, como num soulslike.
             SetState(State.Stagger, 1.1f);
+            SagaProgress.NoteHealPunish();
             SagaFeedback.Toast("Heroi: 'Ei! Pausa para o lanche e regra de duelo!'");
         }
         bool killed = base.TakeDamage(amount, knockDir, knockForce * 0.45f, heavyHit);
@@ -151,18 +178,25 @@ public class Hero : Enemy
             SimpleVFX.SpawnDisc(transform.position, 2.2f, new Color(1f, 0.35f, 0.3f, 0.85f), 0.8f);
         }
 
-        // Reacao defensiva: as vezes rola ou bloqueia apos apanhar.
+        // Reacao defensiva aprendida: conhece seus habitos.
         if (!killed && state != State.Stagger && state != State.Heal)
         {
             float roll = Random.value;
-            if (rollCooldown <= 0f && roll < 0.35f) StartRoll();
-            else if (blockCooldown <= 0f && roll < 0.6f) StartBlock();
+            float lvBonus = (Level - 1) * 0.035f;
+            // Se voce abusa do pesado, ele para de bloquear e rola mais.
+            bool heavyAbuse = SagaProgress.HeavyHits > SagaProgress.ComboHits * 0.45f;
+            float rollChance = 0.35f + lvBonus + (heavyAbuse ? 0.22f : 0f) + fear * 0.15f;
+            float blockChance = rollChance + 0.25f + lvBonus +
+                (SagaProgress.ComboHits > 40 ? 0.12f : 0f) - (heavyAbuse ? 0.15f : 0f);
+            if (rollCooldown <= 0f && roll < rollChance) StartRoll();
+            else if (blockCooldown <= 0f && roll < blockChance) StartBlock();
         }
         return killed;
     }
 
     protected override void Die()
     {
+        SagaProgress.RegisterWin();
         Defeated = true;
         state = State.Dead;
         if (rig != null) rig.Dead = true;
@@ -237,6 +271,13 @@ public class Hero : Enemy
         VillainController player = VillainController.Instance;
         if (player == null) return;
 
+        fear = Mathf.Clamp01((Level - 1) * 0.09f +
+            (1f - Health / MaxHealth) * 0.35f);
+        preferredRange = 2.0f + fear * 1.5f;
+        BuffSkill buff = VillainController.Instance != null
+            ? VillainController.Instance.GetComponent<BuffSkill>() : null;
+        if (buff != null && buff.IsActive && SagaProgress.BuffUses > 3)
+            preferredRange += 1.1f; // aprendeu a esperar o buff acabar
         rollCooldown -= Time.deltaTime;
         blockCooldown -= Time.deltaTime;
         jumpCooldown -= Time.deltaTime;
@@ -262,7 +303,8 @@ public class Hero : Enemy
         }
         // Contra a aura do Vilao: sai de perto rolando.
         AuraSkill aura = player.GetComponent<AuraSkill>();
-        if (aura != null && aura.IsActive && dist < aura.Radius && rollCooldown <= 0f &&
+        float auraFear = SagaProgress.AuraUses > 4 ? 1.1f : 0f;
+        if (aura != null && aura.IsActive && dist < aura.Radius + auraFear && rollCooldown <= 0f &&
             (state == State.Chase || state == State.Strafe))
         { StartRoll(); return; }
 
@@ -364,7 +406,8 @@ public class Hero : Enemy
 
                 // Cura soulslike: com carga, vida baixa e espaco para o gole.
                 if (EstusCharges > 0 && healCooldown <= 0f &&
-                    Health < MaxHealth * 0.55f && dist > 4.2f)
+                    Health < MaxHealth * (0.55f + fear * 0.18f) &&
+                    dist > 4.2f + fear * 1.6f + (SagaProgress.HealPunishes > 2 ? 1.2f : 0f))
                 {
                     EstusCharges--;
                     healCooldown = 6f;
@@ -382,7 +425,7 @@ public class Hero : Enemy
 
                 if (decisionTimer <= 0f)
                 {
-                    decisionTimer = 0.35f;
+                    decisionTimer = Mathf.Max(0.16f, 0.35f - (Level - 1) * 0.022f);
                     float r = Random.value;
                     bool playerRanged = combat != null && combat.RangedMode;
                     if (dist > 4.5f && jumpCooldown <= 0f && r < 0.45f) { StartJump(player); break; }
@@ -402,9 +445,14 @@ public class Hero : Enemy
                     transform.position += side * MoveSpeed * 0.75f * Time.deltaTime;
                     if (strafeTimer <= 0f) state = State.Chase;
                 }
-                else if (dist > 2.0f)
+                else if (dist > preferredRange)
                 {
                     transform.position += dirToPlayer * MoveSpeed * Time.deltaTime;
+                }
+                else if (dist < preferredRange - 0.55f && fear > 0.12f)
+                {
+                    // Com medo: mantem distancia do monstro.
+                    transform.position -= dirToPlayer * MoveSpeed * (0.55f + fear) * Time.deltaTime;
                 }
                 break;
             }
