@@ -112,6 +112,7 @@ public class VillainCombat : MonoBehaviour
 
     void StartComboHit()
     {
+        SagaAudio.Swing();
         ComboHit hit = Combo[comboIndex];
         currentSwing = comboIndex;
         attackDuration = hit.Duration;
@@ -128,6 +129,7 @@ public class VillainCombat : MonoBehaviour
 
     void StartHeavy()
     {
+        SagaAudio.Swing();
         currentSwing = 4;
         attackDuration = HeavyDuration;
         attackTimer = HeavyDuration;

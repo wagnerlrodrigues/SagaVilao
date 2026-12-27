@@ -43,3 +43,8 @@ azul #3D8BFF, dourado #F5C518, verde stamina #4CE05A.
 SVGs: caveira-mortes, nivel, medo, capa-couro.
 Titulos do Heroi Nv1-10 adotados no SagaProgress (Convicto ... Autor do
 Proprio Final). Falas de retorno/narrador no Hero.ResetDuel.
+
+## Rodada 4 — grande atualizacao (Claude, 2026-12-27)
+SVGs: fragmento-tinta, trofeu, icone-som, icone-pausa, emblema-combo,
+coroa-vilao. Conquistas (8) no SagaAchievements. Subtitulo de titulo:
+"O livro que o Heroi nunca quis ler. Hoje, a tinta e sua."

@@ -37,6 +37,11 @@ public class TestHUD : MonoBehaviour
 
     void OnGUI()
     {
+        if (SagaFlow.State != SagaFlow.FlowState.Playing)
+        {
+            DrawOverlay();
+            if (SagaFlow.State == SagaFlow.FlowState.Title) return;
+        }
         VillainController player = VillainController.Instance;
         VillainCombat combat = VillainCombat.Instance;
         if (player == null || combat == null) return;
@@ -78,6 +83,16 @@ public class TestHUD : MonoBehaviour
             (player.IsDodging ? "    ESQUIVA!" : ""));
         if (iconCaveira != null) GUI.DrawTexture(new Rect(392, 118, 30, 30), iconCaveira);
         if (iconNivel != null) GUI.DrawTexture(new Rect(424, 118, 30, 30), iconNivel);
+        if (SagaProgress.ComboChain >= 3)
+        {
+            var comboStyle = new GUIStyle(GUI.skin.label)
+            { fontSize = 30, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight };
+            GUI.Label(new Rect(Screen.width - 330, 120, 300, 42),
+                SagaProgress.ComboChain + " HITS!" +
+                (SagaProgress.ComboChain >= 12 ? " DOMINACAO!" :
+                 SagaProgress.ComboChain >= 8 ? " IMPARAVEL!" :
+                 SagaProgress.ComboChain >= 5 ? " EXCELENTE!" : " BOM!"), comboStyle);
+        }
         GUI.Label(new Rect(20, 154, 432, 22),
             "Q aura   E buff 2x   R especial   Tab/F mira   Vitorias: " +
             SagaProgress.Wins + "   Mortes: " + SagaProgress.Deaths +
@@ -187,5 +202,43 @@ public class TestHUD : MonoBehaviour
         if (label.Length > 0)
             GUI.Label(new Rect(rect.x + 8f, rect.y + 1f, rect.width, rect.height), label);
         GUI.color = old;
+    }
+
+    // ---------- Telas de titulo/pausa e registro do confronto ----------
+    void DrawOverlay()
+    {
+        Color old = GUI.color;
+        GUI.color = new Color(0.08f, 0.05f, 0.16f, 0.78f);
+        GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+        GUI.color = old;
+        float cx = Screen.width / 2f;
+        float cy = Screen.height / 2f;
+        if (logo != null) GUI.DrawTexture(new Rect(cx - 90, cy - 230, 180, 180), logo);
+        var big = new GUIStyle(GUI.skin.label)
+        { fontSize = 44, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+        var mid = new GUIStyle(GUI.skin.label)
+        { fontSize = 20, alignment = TextAnchor.MiddleCenter };
+        GUI.Label(new Rect(cx - 400, cy - 60, 800, 56),
+            SagaFlow.State == SagaFlow.FlowState.Title ? "SAGA: VILAO" : "PAUSADO", big);
+        GUI.Label(new Rect(cx - 400, cy - 2, 800, 30),
+            "O livro que o Heroi nunca quis ler. Hoje, a tinta e sua.", mid);
+        GUI.Label(new Rect(cx - 400, cy + 44, 800, 30),
+            "Vitorias: " + SagaProgress.Wins + "   Mortes: " + SagaProgress.Deaths +
+            "   Heroi Nv." + SagaProgress.HeroLevel + " (" +
+            SagaProgress.HeroTitle(SagaProgress.HeroLevel) + ")", mid);
+        GUI.Label(new Rect(cx - 400, cy + 76, 800, 30),
+            "Fragmentos de Tinta: " + SagaProgress.Fragments + "   Conquistas: " + SagaAchievements.UnlockedCount() + "/8" +
+            "   Maior combo: " + SagaProgress.BestCombo +
+            (SagaProgress.BestTime > 0f
+                ? "   Recorde: " + SagaProgress.BestTime.ToString("0") + "s" : ""), mid);
+        GUI.Label(new Rect(cx - 400, cy + 122, 800, 30),
+            SagaFlow.State == SagaFlow.FlowState.Title
+                ? "Pressione ENTER para comecar o duelo"
+                : "Esc/P para continuar", mid);
+        GUI.Label(new Rect(cx - 400, cy + 190, 800, 30),
+            "Aparencia (teclas 1-4): " + SagaSkins.Names[SagaSkins.Selected] +
+            "   |   2 Brasa 60   3 Inverno 120   4 Autor 250 Fragmentos", mid);
+        GUI.Label(new Rect(cx - 400, cy + 156, 800, 30),
+            "WASD mover | LMB combo | RMB pesado | Espaco esquiva | Q/E/R habilidades | Tab mira", mid);
     }
 }

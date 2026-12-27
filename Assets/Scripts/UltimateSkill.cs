@@ -72,6 +72,7 @@ public class UltimateSkill : MonoBehaviour
             return;
         }
         SagaProgress.NoteUlt();
+        SagaAudio.Ult();
         combat.SetTinta(combat.Tinta - TintaCost);
         cooldownTimer = Cooldown;
         channelTimer = ChannelTime;

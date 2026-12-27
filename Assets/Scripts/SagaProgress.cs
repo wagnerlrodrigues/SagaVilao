@@ -20,6 +20,10 @@ public static class SagaProgress
     public static int HealPunishes { get; private set; }
 
     public static float BestTime { get; private set; }
+    public static int Fragments { get; private set; }
+    public static int ComboChain { get; private set; }
+    public static int BestCombo { get; private set; }
+    static float comboTimer;
     public static float FightStart;
     static bool loaded;
 
@@ -36,6 +40,8 @@ public static class SagaProgress
         UltUses = PlayerPrefs.GetInt("saga_ult", 0);
         HealPunishes = PlayerPrefs.GetInt("saga_healpunish", 0);
         BestTime = PlayerPrefs.GetFloat("saga_besttime", 0f);
+        Fragments = PlayerPrefs.GetInt("saga_fragments", 0);
+        BestCombo = PlayerPrefs.GetInt("saga_bestcombo", 0);
     }
 
     static void Save()
@@ -49,12 +55,15 @@ public static class SagaProgress
         PlayerPrefs.SetInt("saga_ult", UltUses);
         PlayerPrefs.SetInt("saga_healpunish", HealPunishes);
         PlayerPrefs.SetFloat("saga_besttime", BestTime);
+        PlayerPrefs.SetInt("saga_fragments", Fragments);
+        PlayerPrefs.SetInt("saga_bestcombo", BestCombo);
         PlayerPrefs.Save();
     }
 
     public static void RegisterWin()
     {
         Load(); Wins++;
+        Fragments += HeroLevel >= 10 ? 80 : 20 + (HeroLevel - 1) * 5;
         float t = Time.time - FightStart;
         if (FightStart > 0f && (BestTime <= 0f || t < BestTime)) BestTime = t;
         Save();
@@ -66,6 +75,28 @@ public static class SagaProgress
     public static void NoteBuff() { Load(); BuffUses++; Save(); }
     public static void NoteUlt() { Load(); UltUses++; Save(); }
     public static void NoteHealPunish() { Load(); HealPunishes++; Save(); }
+
+    public static void NoteComboHit()
+    {
+        ComboChain++;
+        comboTimer = 2.2f;
+        if (ComboChain > BestCombo) { BestCombo = ComboChain; Save(); }
+    }
+    public static void BreakCombo() { ComboChain = 0; }
+    public static void TickCombo(float dt)
+    {
+        if (ComboChain > 0)
+        {
+            comboTimer -= dt;
+            if (comboTimer <= 0f) ComboChain = 0;
+        }
+    }
+    public static bool SpendFragments(int cost)
+    {
+        Load();
+        if (Fragments < cost) return false;
+        Fragments -= cost; Save(); return true;
+    }
 
     public static string HeroTitle(int level)
     {

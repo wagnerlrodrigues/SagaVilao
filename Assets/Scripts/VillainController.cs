@@ -27,6 +27,7 @@ public class VillainController : MonoBehaviour
     public float MaxStamina = 100f;
     public float Stamina { get; private set; }
     public float DodgeCost = 28f;
+    public int Potions = 2;
     public bool IsDodging { get { return dodgeTimer > 0f; } }
     /// <summary>Mira travada no Heroi (Tab/F alterna).</summary>
     public bool LockOn = true;
@@ -64,6 +65,9 @@ public class VillainController : MonoBehaviour
     {
         if (Health <= 0f || IsDodging) return; // i-frames da esquiva
         Health -= amount;
+        SagaAudio.Hurt();
+        SagaProgress.BreakCombo();
+        DamageNumbers.Show(transform.position, amount, false, true);
         hurtFlashTimer = 0.15f;
         if (VillainCombat.Instance != null) VillainCombat.Instance.GainTinta(5f);
         SimpleVFX.SpawnDamageNumber(transform.position, amount, new Color(1f, 0.45f, 0.45f));
@@ -91,6 +95,8 @@ public class VillainController : MonoBehaviour
         Health = MaxHealth;
         if (VillainCombat.Instance != null)
             VillainCombat.Instance.SetTinta(VillainCombat.Instance.Tinta * 0.5f);
+        SagaAudio.Defeat();
+        Potions = 2;
         SagaProgress.RegisterDeath();
         SagaFeedback.Toast("Narrador: 'Pagina rasgada! O Vilao volta... e o Heroi comemora cedo demais.'", 3f);
         SimpleVFX.SpawnDisc(transform.position, 1.4f, new Color(0.65f, 0.4f, 1f, 0.8f), 0.6f);
@@ -145,6 +151,15 @@ public class VillainController : MonoBehaviour
                 move = dodgeDir * 11.5f;
             }
 
+            if (Input.GetKeyDown(KeyCode.V) && Potions > 0 && Health < MaxHealth)
+            {
+                Potions--;
+                Health = Mathf.Min(MaxHealth, Health + MaxHealth * 0.35f);
+                SagaAudio.Heal();
+                SimpleVFX.Burst(transform.position + Vector3.up * 1.8f,
+                    new Color(0.75f, 0.45f, 1f), 18);
+                SagaFeedback.Toast("Vilao: 'Tinta fresca. Delicia.' (" + Potions + " restantes)", 2f);
+            }
             if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.F))
             {
                 LockOn = !LockOn;

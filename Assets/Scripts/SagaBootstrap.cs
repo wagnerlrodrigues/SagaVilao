@@ -17,10 +17,36 @@ public class SagaBootstrap : MonoBehaviour
         BuildCameraAndLight(vilao.transform);
         gameObject.AddComponent<SagaFeedback>();
         gameObject.AddComponent<DustMotes>();
+        gameObject.AddComponent<SagaAudio>();
+        gameObject.AddComponent<DamageNumbers>();
+        gameObject.AddComponent<SagaFlow>();
+        SagaSkins.Init(vilao);
+        ApplyArenaEvolution();
         BuildLockIndicator();
         SagaProgress.Load();
         gameObject.AddComponent<TestHUD>();
         SagaFeedback.Toast("Narrador: \"E entao o Heroi venceu e viveram felizes... Ei, vilao, larga esse livro!\"", 4.5f);
+    }
+
+    /// <summary>Arena evolui com o nivel do Heroi (Gemini): ceu/neblina/luz.</summary>
+    public static void ApplyArenaEvolution()
+    {
+        SagaProgress.Load();
+        int lv = SagaProgress.HeroLevel;
+        Color sky, fog;
+        float ambient;
+        if (lv <= 2)      { sky = new Color(0.66f, 0.85f, 0.92f); fog = new Color(0.96f, 0.9f, 0.8f); ambient = 1f; }
+        else if (lv <= 4) { sky = new Color(0.96f, 0.78f, 0.61f); fog = new Color(0.91f, 0.84f, 0.77f); ambient = 0.92f; }
+        else if (lv <= 6) { sky = new Color(0.29f, 0.2f, 0.4f);   fog = new Color(0.18f, 0.14f, 0.28f); ambient = 0.8f; }
+        else if (lv <= 8) { sky = new Color(0.12f, 0.11f, 0.23f); fog = new Color(0.18f, 0.14f, 0.28f); ambient = 0.68f; }
+        else if (lv == 9) { sky = new Color(0.17f, 0.06f, 0.18f); fog = new Color(0.1f, 0.05f, 0.14f); ambient = 0.58f; }
+        else              { sky = new Color(0.04f, 0.02f, 0.07f); fog = new Color(0.1f, 0.05f, 0.14f); ambient = 0.5f; }
+        if (Camera.main != null) Camera.main.backgroundColor = sky;
+        RenderSettings.fog = true;
+        RenderSettings.fogColor = fog;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogDensity = 0.008f + lv * 0.0009f;
+        RenderSettings.ambientLight = new Color(ambient, ambient, ambient * 1.02f);
     }
 
     static GameObject Primitive(PrimitiveType type, string name, Transform parent,

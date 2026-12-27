@@ -87,6 +87,7 @@ public class Hero : Enemy
     public void ResetDuel()
     {
         SagaProgress.FightStart = Time.time;
+        SagaBootstrap.ApplyArenaEvolution();
         ApplyLevel();
         MaxHealth = HeroHealth;
         MoveSpeed = HeroSpeed;
@@ -131,7 +132,7 @@ public class Hero : Enemy
                 Posture = 0f;
                 SetState(State.Stagger, 2.6f);
                 SagaFeedback.Toast("Narrador: 'A guarda dele se partiu como capa de livro velho! Isso nao estava no sumario!'");
-                SagaFeedback.HitStop(0.09f);
+                SagaAudio.Heavy(); SagaAchievements.NoteGuardBreak(); SagaFeedback.HitStop(0.09f);
                 SagaFeedback.Shake(0.22f);
                 SimpleVFX.SpawnDisc(transform.position, 1.8f, new Color(1f, 0.75f, 0.2f, 0.95f), 0.7f);
                 return base.TakeDamage(amount * 0.6f, knockDir, knockForce * 0.7f, heavyHit);
@@ -143,15 +144,24 @@ public class Hero : Enemy
                 SimpleVFX.SpawnDisc(transform.position, 1.3f, new Color(1f, 0.8f, 0.2f, 0.8f), 0.5f);
                 return base.TakeDamage(amount * 0.5f, knockDir, knockForce * 0.6f, heavyHit);
             }
-            if (blockAge < 0.2f && !parryWindowUsed)
+            if (blockAge < (Level >= 5 ? 0.3f : 0.2f) && !parryWindowUsed)
             {
                 // Parry: anula e contra-ataca.
                 parryWindowUsed = true;
+                SagaAudio.Parry();
+                SagaFeedback.HitStop(0.06f);
                 SimpleVFX.SpawnDisc(transform.position, 1.1f, new Color(0.5f, 0.9f, 1f, 0.9f), 0.4f);
                 StartDash();
                 return false;
             }
             // Bloqueio normal: dano bem reduzido, sem empurrao.
+            SagaAudio.Block();
+            if (Level >= 3 && Random.value < 0.4f)
+            {
+                // Nv3+: contra-ataque apos bloquear.
+                SagaFeedback.Toast("Heroi: 'Aprendi essa no capitulo passado!'", 1.8f);
+                StartDash();
+            }
             SimpleVFX.SpawnDamageNumber(transform.position, amount * 0.15f, Color.yellow);
             return base.TakeDamage(amount * 0.15f, Vector3.zero, 0f, heavyHit);
         }
@@ -164,7 +174,18 @@ public class Hero : Enemy
             SagaProgress.NoteHealPunish();
             SagaFeedback.Toast("Heroi: 'Ei! Pausa para o lanche e regra de duelo!'");
         }
+        if (heavyHit) SagaAudio.Heavy(); else SagaAudio.Hit();
+        DamageNumbers.Show(transform.position, amount, heavyHit || state == State.Stagger, false);
+        SagaProgress.NoteComboHit();
         bool killed = base.TakeDamage(amount, knockDir, knockForce * 0.45f, heavyHit);
+        if (!killed && Level >= 7 && Phase2 && Health < MaxHealth * 0.25f &&
+            MoveSpeed < HeroSpeed * 1.35f)
+        {
+            MoveSpeed = HeroSpeed * 1.38f;
+            SagaFeedback.Toast("Narrador: 'O HEROI SEM FINAL! Ele nao tem mais nada a perder!'", 3.2f);
+            SagaFeedback.Shake(0.25f);
+            SimpleVFX.SpawnRing(transform.position, new Color(1f, 0.3f, 0.5f, 0.95f), 3.6f, 0.7f);
+        }
         if (!killed && !Phase2 && Health < MaxHealth * 0.5f)
         {
             Phase2 = true;
@@ -196,13 +217,20 @@ public class Hero : Enemy
 
     protected override void Die()
     {
+        SagaAudio.Victory();
         SagaProgress.RegisterWin();
+        SagaAchievements.Check();
         Defeated = true;
         state = State.Dead;
         if (rig != null) rig.Dead = true;
         if (barBg != null) barBg.SetActive(false);
         if (barFg != null) barFg.SetActive(false);
         SimpleVFX.SpawnDisc(transform.position, 2.4f, new Color(1f, 0.85f, 0.3f, 0.9f), 1f);
+        // Chuva de paginas da vitoria.
+        for (int i = 0; i < 26; i++)
+            SimpleVFX.Burst(transform.position + Vector3.up * (3f + i * 0.14f) +
+                new Vector3(Random.Range(-2.4f, 2.4f), 0f, Random.Range(-2.4f, 2.4f)),
+                new Color(1f, 0.94f, 0.8f), 2);
     }
 
     void SetState(State s, float duration)
@@ -359,7 +387,16 @@ public class Hero : Enemy
                     dashHitDone = true;
                     player.TakeDamage(DashDamage);
                 }
-                if (stateTimer <= 0f) SetState(State.Chase, 0f);
+                if (stateTimer <= 0f)
+                {
+                    if (Level >= 6 && !dashHitDone && Random.value < 0.55f)
+                    {
+                        dashHitDone = false;
+                        dashDir = dirToPlayer;
+                        SetState(State.Dash, 0.42f);
+                    }
+                    else SetState(State.Chase, 0f);
+                }
                 break;
             }
             case State.Telegraph:
@@ -387,11 +424,21 @@ public class Hero : Enemy
                 break;
             case State.Heal:
             {
+                if (Level >= 8 && !healApplied && dist < 2.6f && rollCooldown <= 0f)
+                {
+                    // Cura fingida: era isca!
+                    EstusCharges++;
+                    healCooldown = 2.5f;
+                    SagaFeedback.Toast("Heroi: 'Era isca! Aprendi com um vilao.'", 2f);
+                    StartRoll();
+                    break;
+                }
                 // Gole soulslike: 1.9s no total, cura entra aos 1.0s.
                 // Pesado antes disso interrompe e a carga se perde.
                 if (!healApplied && stateTimer <= 0.9f)
                 {
                     healApplied = true;
+                    SagaAudio.Heal();
                     Health = Mathf.Min(MaxHealth, Health + MaxHealth * EstusHealPercent);
                     SimpleVFX.SpawnDisc(transform.position, 1.5f, new Color(1f, 0.85f, 0.3f, 0.9f), 0.8f);
                     SimpleVFX.Burst(transform.position + Vector3.up * 1.2f,
@@ -428,6 +475,16 @@ public class Hero : Enemy
                     decisionTimer = Mathf.Max(0.16f, 0.35f - (Level - 1) * 0.022f);
                     float r = Random.value;
                     bool playerRanged = combat != null && combat.RangedMode;
+                    if (Level >= 10 && jumpCooldown <= 0f && r < 0.3f)
+                    {
+                        // Golpe assinatura: O Final Feliz.
+                        SagaFeedback.Toast("Heroi: 'O FINAL FELIZ!'", 2.2f);
+                        SagaAudio.Ult();
+                        SimpleVFX.SpawnRing(transform.position,
+                            new Color(1f, 0.85f, 0.3f, 0.95f), 4.2f, 0.8f);
+                        StartJump(player);
+                        break;
+                    }
                     if (dist > 4.5f && jumpCooldown <= 0f && r < 0.45f) { StartJump(player); break; }
                     if (dist > 3f && dist < 8f && dashCooldown <= 0f && r < 0.4f) { StartDash(); break; }
                     if (playerRanged && blockCooldown <= 0f && r < 0.6f) { StartBlock(); break; }
