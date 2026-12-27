@@ -80,14 +80,15 @@ public class TestHUD : MonoBehaviour
         Hero hero = Hero.Instance;
         if (hero != null)
         {
-            float w = Mathf.Min(600f, Screen.width - 160f);
+            float w = Mathf.Min(640f, Screen.width - 220f);
             float x = (Screen.width - w) / 2f;
-            if (brasaoHeroi != null) GUI.DrawTexture(new Rect(x - 58f, 4f, 52f, 52f), brasaoHeroi);
+            float bossY = Screen.height - 148f;
+            if (brasaoHeroi != null) GUI.DrawTexture(new Rect(x - 58f, bossY - 10f, 52f, 52f), brasaoHeroi);
             float hFrac = hero.Health / hero.MaxHealth;
             heroGhostFrac = Mathf.MoveTowards(heroGhostFrac, hFrac, 0.18f * Time.deltaTime);
             if (hFrac > heroGhostFrac) heroGhostFrac = hFrac;
             string estus = "";
-            DrawBar(new Rect(x, 14f, w, 26f), hFrac, heroGhostFrac,
+            DrawBar(new Rect(x, bossY, w, 26f), hFrac, heroGhostFrac,
                 hero.Phase2 ? new Color(0.95f, 0.4f, 0.35f) : new Color(0.32f, 0.58f, 1f),
                 hero.Defeated ? "HEROI DERROTADO" :
                 "O HEROI" + (hero.Phase2 ? " FURIOSO" : "") + "   " +
@@ -98,12 +99,12 @@ public class TestHUD : MonoBehaviour
                 {
                     Color oldC = GUI.color;
                     GUI.color = i < hero.EstusCharges ? Color.white : new Color(0.35f, 0.35f, 0.35f, 0.6f);
-                    GUI.DrawTexture(new Rect(x + w + 8f + i * 34f, 8f, 32f, 32f), iconPocao);
+                    GUI.DrawTexture(new Rect(x + w + 8f + i * 34f, bossY - 4f, 32f, 32f), iconPocao);
                     GUI.color = oldC;
                 }
-            DrawBar(new Rect(x, 43f, w, 9f), hero.Posture / hero.PostureMax, 0f,
+            DrawBar(new Rect(x, bossY + 29f, w, 9f), hero.Posture / hero.PostureMax, 0f,
                 new Color(1f, 0.78f, 0.25f), "");
-            GUI.Label(new Rect(x, 53f, w, 20f),
+            GUI.Label(new Rect(x, bossY + 39f, w, 20f),
                 hero.Defeated ? "" : "Postura (bloqueios enchem; cheia = guarda quebrada)");
             if (hero.Defeated)
             {

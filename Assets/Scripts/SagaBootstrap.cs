@@ -39,6 +39,21 @@ public class SagaBootstrap : MonoBehaviour
 
     void BuildArena()
     {
+        // Chao externo infinito de conto: a arena nao flutua no vazio.
+        GameObject outer = Primitive(PrimitiveType.Cube, "ChaoExterno", null,
+            new Vector3(0f, -0.85f, 0f), new Vector3(180f, 0.6f, 180f),
+            new Color(0.92f, 0.86f, 0.68f), SagaTextures.Kind.Paper, 26f);
+        Destroy(outer.GetComponent<Collider>());
+        // Colinas distantes de papel.
+        for (int i = 0; i < 7; i++)
+        {
+            float a = i * Mathf.PI * 2f / 7f + 0.3f;
+            GameObject hill = Primitive(PrimitiveType.Sphere, "Colina" + i, null,
+                new Vector3(Mathf.Cos(a) * 52f, -3.5f, Mathf.Sin(a) * 52f),
+                new Vector3(30f, 11f, 24f),
+                new Color(0.62f, 0.78f, 0.58f), SagaTextures.Kind.Leaf, 6f);
+            Destroy(hill.GetComponent<Collider>());
+        }
         // Chao da arena (topo em y=0). Nome exato "Arena": o especial
         // muda a cor deste objeto durante a transformacao.
         Primitive(PrimitiveType.Cube, "Arena", null,
@@ -51,7 +66,7 @@ public class SagaBootstrap : MonoBehaviour
         Destroy(centro.GetComponent<Collider>());
         GameObject pagina = Primitive(PrimitiveType.Cube, "PaginaCentral", null,
             new Vector3(0f, 0.09f, 0f), new Vector3(5.4f, 0.04f, 7.2f),
-            Color.white, SagaTextures.Kind.Paper, 1f);
+            new Color(1.25f, 1.18f, 1.02f), SagaTextures.Kind.Paper, 1f);
         Destroy(pagina.GetComponent<Collider>());
 
         // Bordas baixas.
@@ -292,7 +307,7 @@ public class SagaBootstrap : MonoBehaviour
         blade.transform.SetParent(pivot, false);
         blade.transform.localPosition = new Vector3(0f, 0.14f, 0f);
         blade.AddComponent<MeshFilter>().mesh =
-            BladeMesh(bladeLength, bladeLength * 0.14f, bladeLength * 0.045f);
+            BladeMesh(bladeLength, bladeLength * 0.19f, bladeLength * 0.06f);
         blade.AddComponent<MeshRenderer>().material =
             SagaTextures.MaterialFor(SagaTextures.Kind.Metal, bladeColor, 1f);
         Primitive(PrimitiveType.Cube, "Guard", pivot,
@@ -452,7 +467,7 @@ public class SagaBootstrap : MonoBehaviour
             claw.transform.localRotation = Quaternion.Euler(150f, 0f, 0f);
         }
         // Espada gigante na mao direita.
-        BuildSword(handR, 2.3f, new Color(0.92f, 0.9f, 1f),
+        BuildSword(handR, 2.6f, new Color(1.15f, 1.1f, 1.3f),
             new Color(1f, 0.8f, 0.3f), new Color(0.75f, 0.35f, 1f));
 
         // Pernas grossas com pes de garra.
@@ -534,6 +549,7 @@ public class SagaBootstrap : MonoBehaviour
         var hero = new GameObject("Heroi");
         hero.transform.position = new Vector3(0f, 0f, 6f);
         hero.transform.rotation = Quaternion.LookRotation(Vector3.back);
+        hero.transform.localScale = new Vector3(1.14f, 1.14f, 1.14f);
 
         Color armor = new Color(0.35f, 0.55f, 1f);
         Color armorDark = new Color(0.22f, 0.38f, 0.8f);

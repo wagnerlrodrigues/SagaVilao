@@ -120,7 +120,7 @@ public static class SagaTextures
             {
                 int cx = x % 52, cy = y % 52;
                 float d = Mathf.Abs(cx - 26) + Mathf.Abs(cy - 26);
-                float v = d > 24f ? 0.45f : 0.72f + n * 0.34f;
+                float v = d > 24f ? 0.62f : 0.8f + n * 0.22f;
                 return new Color(v * 0.94f, v * 0.93f, v * 1.02f);
             }
             case Kind.Roof:
