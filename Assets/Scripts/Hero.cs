@@ -180,8 +180,8 @@ public class Hero : Enemy
             if (Input.GetKeyDown(KeyCode.Return))
             {
                 ResetDuel();
-                VillainController p = VillainController.Instance;
-                if (p != null) p.TakeDamage(0f);
+                VillainController playerRef = VillainController.Instance;
+                if (playerRef != null) playerRef.ResetForDuel();
             }
             return;
         }

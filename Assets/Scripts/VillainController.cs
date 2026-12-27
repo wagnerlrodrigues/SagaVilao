@@ -54,6 +54,16 @@ public class VillainController : MonoBehaviour
         if (Health <= 0f) RespawnAtEncounterStart();
     }
 
+    public void ResetForDuel()
+    {
+        cc.enabled = false;
+        transform.position = spawnPos;
+        cc.enabled = true;
+        Health = MaxHealth;
+        ControlLocked = false;
+        ExternalVelocity = Vector3.zero;
+    }
+
     void RespawnAtEncounterStart()
     {
         // "Pagina rasgada": volta ao inicio do encontro, vida cheia,
