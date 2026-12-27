@@ -34,6 +34,11 @@ public class AuraSkill : MonoBehaviour
 
         if (auraVisual != null)
             auraVisual.transform.position = transform.position + Vector3.up * 0.07f;
+        // Chamas roxas elementais ao redor do monstro.
+        float ang = Random.value * Mathf.PI * 2f;
+        Vector3 flamePos = transform.position + new Vector3(
+            Mathf.Cos(ang) * Radius * 0.8f, 0.35f, Mathf.Sin(ang) * Radius * 0.8f);
+        SimpleVFX.TrailPuff(flamePos, new Color(0.72f, 0.4f, 1f, 0.85f), 0.34f);
 
         if (tickTimer <= 0f)
         {

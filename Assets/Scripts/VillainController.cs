@@ -32,6 +32,7 @@ public class VillainController : MonoBehaviour
     float dodgeCooldown;
     Vector3 dodgeDir;
     Transform bodyTransform;
+    CharacterRig rig;
 
     CharacterController cc;
     float verticalVelocity;
@@ -48,6 +49,7 @@ public class VillainController : MonoBehaviour
         Stamina = MaxStamina;
         spawnPos = transform.position;
         bodyTransform = transform.Find("Body");
+        rig = GetComponent<CharacterRig>();
         Transform body = transform.Find("Body");
         if (body != null)
         {
@@ -145,6 +147,8 @@ public class VillainController : MonoBehaviour
         if (cc.isGrounded) verticalVelocity = -1f;
         else verticalVelocity -= Gravity * Time.deltaTime;
 
+        if (rig != null)
+            rig.Speed01 = Mathf.Clamp01(move.magnitude / MoveSpeed);
         Vector3 velocity = move + ExternalVelocity + Vector3.up * verticalVelocity;
         cc.Move(velocity * Time.deltaTime);
         ExternalVelocity = Vector3.Lerp(ExternalVelocity, Vector3.zero, 10f * Time.deltaTime);

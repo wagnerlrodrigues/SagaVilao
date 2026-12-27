@@ -94,6 +94,17 @@ public class UltimateSkill : MonoBehaviour
         if (VillainCombat.Instance != null)
             VillainCombat.Instance.RangedMode = true;
         SimpleVFX.SpawnDisc(transform.position, 3f, new Color(0.8f, 0.55f, 1f, 0.8f), 0.6f);
+        SimpleVFX.SpawnRing(transform.position, new Color(0.85f, 0.6f, 1f, 0.95f), 5f, 0.7f);
+        for (int i = 0; i < 5; i++)
+        {
+            float a = i * Mathf.PI * 2f / 5f;
+            SimpleVFX.Lightning(
+                transform.position + new Vector3(Mathf.Cos(a) * 2.6f, 5.5f, Mathf.Sin(a) * 2.6f),
+                transform.position + Vector3.up * 2.4f,
+                new Color(0.85f, 0.65f, 1f, 0.95f));
+        }
+        SagaFeedback.Shake(0.28f);
+        SagaFeedback.Toast("Narrador: 'Ele esta reescrevendo os proprios golpes! Isso e trapacear!'", 3f);
     }
 
     void EndUltimate()

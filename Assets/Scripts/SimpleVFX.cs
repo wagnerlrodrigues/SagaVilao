@@ -86,6 +86,70 @@ public static class SimpleVFX
         life.Duration = duration;
     }
 
+    /// <summary>Onda de energia: anel que expande a partir do impacto.</summary>
+    public static void SpawnRing(Vector3 pos, Color color, float maxRadius = 3f, float duration = 0.45f)
+    {
+        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        go.name = "VFX_Ring";
+        Object.Destroy(go.GetComponent<Collider>());
+        go.transform.position = pos + Vector3.up * 0.1f;
+        go.transform.localScale = new Vector3(0.4f, 0.05f, 0.4f);
+        go.GetComponent<Renderer>().material = TransparentMat(color);
+        RingMover mover = go.AddComponent<RingMover>();
+        mover.MaxRadius = maxRadius;
+        mover.Duration = duration;
+        // Nucleo brilhante no centro.
+        SpawnDisc(pos, maxRadius * 0.32f,
+            new Color(color.r, color.g, color.b, 0.75f), duration * 0.7f);
+    }
+
+    /// <summary>Raio elemental quebrado entre dois pontos.</summary>
+    public static void Lightning(Vector3 from, Vector3 to, Color color)
+    {
+        int segments = 6;
+        Vector3 prev = from;
+        for (int i = 1; i <= segments; i++)
+        {
+            float t = i / (float)segments;
+            Vector3 point = Vector3.Lerp(from, to, t);
+            if (i < segments)
+                point += new Vector3((Random.value - 0.5f) * 0.55f,
+                    (Random.value - 0.5f) * 0.4f, (Random.value - 0.5f) * 0.55f);
+            Segment(prev, point, color, 0.055f);
+            prev = point;
+        }
+    }
+
+    static void Segment(Vector3 a, Vector3 b, Color color, float thickness)
+    {
+        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.name = "VFX_Bolt";
+        Object.Destroy(go.GetComponent<Collider>());
+        Vector3 mid = (a + b) * 0.5f;
+        go.transform.position = mid;
+        Vector3 dir = b - a;
+        go.transform.localScale = new Vector3(thickness, thickness, dir.magnitude);
+        if (dir.sqrMagnitude > 0.001f)
+            go.transform.rotation = Quaternion.LookRotation(dir.normalized);
+        go.GetComponent<Renderer>().material = TransparentMat(color);
+        var life = go.AddComponent<VfxLife>();
+        life.Duration = 0.16f;
+    }
+
+    /// <summary>Rastro curto (ponta da espada, aura, buff).</summary>
+    public static void TrailPuff(Vector3 pos, Color color, float size = 0.16f)
+    {
+        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        go.name = "VFX_Trail";
+        Object.Destroy(go.GetComponent<Collider>());
+        go.transform.position = pos;
+        go.transform.localScale = new Vector3(size, size, size);
+        go.GetComponent<Renderer>().material = TransparentMat(color);
+        var life = go.AddComponent<VfxLife>();
+        life.Duration = 0.24f;
+        life.Grow = 1.6f;
+    }
+
     /// <summary>Explosao de particulas simples (esferinhas com gravidade).</summary>
     public static void Burst(Vector3 pos, Color color, int count = 12)
     {
@@ -141,5 +205,21 @@ public class ParticleMover : MonoBehaviour
         Velocity.y -= 9f * Time.deltaTime;
         transform.position += Velocity * Time.deltaTime;
         if (Life <= 0f) Destroy(gameObject);
+    }
+}
+
+public class RingMover : MonoBehaviour
+{
+    public float MaxRadius = 3f;
+    public float Duration = 0.45f;
+    float age;
+    void Update()
+    {
+        age += Time.deltaTime;
+        float t = Mathf.Clamp01(age / Duration);
+        float ease = 1f - (1f - t) * (1f - t);
+        float r = Mathf.Lerp(0.2f, MaxRadius, ease);
+        transform.localScale = new Vector3(r * 2f, 0.05f * (1f - t * 0.6f), r * 2f);
+        if (age >= Duration) Destroy(gameObject);
     }
 }

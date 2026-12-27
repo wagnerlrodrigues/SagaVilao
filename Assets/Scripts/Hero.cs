@@ -41,6 +41,8 @@ public class Hero : Enemy
     Vector3 rollDir, dashDir, jumpFrom, jumpTo;
     bool dashHitDone;
     Transform bodyTransform;
+    CharacterRig rig;
+    float swingTimer;
     Transform swordPivot;
     GameObject shield;
     float strafeDir = 1f;
@@ -55,14 +57,16 @@ public class Hero : Enemy
         EstusCharges = EstusMax;
         base.Awake();
         bodyTransform = transform.Find("Body");
-        swordPivot = transform.Find("SwordPivot");
-        Transform sh = transform.Find("Shield");
+        rig = GetComponent<CharacterRig>();
+        swordPivot = CharacterRig.FindDeep(transform, "SwordPivot");
+        Transform sh = CharacterRig.FindDeep(transform, "Shield");
         if (sh != null) { shield = sh.gameObject; shield.SetActive(false); }
     }
 
     public void ResetDuel()
     {
         Defeated = false;
+        if (rig != null) rig.Dead = false;
         EstusCharges = EstusMax;
         Posture = 0f;
         Phase2 = false;
@@ -161,7 +165,7 @@ public class Hero : Enemy
     {
         Defeated = true;
         state = State.Dead;
-        foreach (Renderer r in GetComponentsInChildren<Renderer>()) r.enabled = false;
+        if (rig != null) rig.Dead = true;
         if (barBg != null) barBg.SetActive(false);
         if (barFg != null) barFg.SetActive(false);
         SimpleVFX.SpawnDisc(transform.position, 2.4f, new Color(1f, 0.85f, 0.3f, 0.9f), 1f);
@@ -292,7 +296,11 @@ public class Hero : Enemy
                 if (stateTimer <= 0f)
                 {
                     transform.position = new Vector3(jumpTo.x, 0f, jumpTo.z);
-                    SimpleVFX.SpawnDisc(transform.position, 2.2f, new Color(1f, 0.6f, 0.25f, 0.8f), 0.45f);
+                    SimpleVFX.SpawnRing(transform.position,
+                        new Color(1f, 0.6f, 0.25f, 0.9f), 3.4f, 0.55f);
+                    SimpleVFX.Burst(transform.position + Vector3.up * 0.4f,
+                        new Color(1f, 0.7f, 0.35f), 22);
+                    SagaFeedback.Shake(0.2f);
                     if (Vector3.Distance(player.transform.position, transform.position) <= 2.2f)
                         player.TakeDamage(SlamDamage);
                     SetState(State.Chase, 0f);
@@ -302,6 +310,8 @@ public class Hero : Enemy
             case State.Dash:
             {
                 transform.position += dashDir * 13f * Time.deltaTime;
+                SimpleVFX.TrailPuff(transform.position + Vector3.up * 1f,
+                    new Color(0.55f, 0.8f, 1f, 0.65f), 0.3f);
                 if (!dashHitDone && dist < 1.5f)
                 {
                     dashHitDone = true;
@@ -400,6 +410,24 @@ public class Hero : Enemy
             }
         }
 
+        if (rig != null)
+        {
+            rig.Blocking = state == State.Block;
+            rig.Healing = state == State.Heal;
+            rig.Staggered = state == State.Stagger;
+            rig.Telegraphing = state == State.Telegraph;
+            rig.Dead = Defeated;
+            rig.Speed01 = state == State.Chase || state == State.Strafe ? 0.75f
+                : state == State.Dash || state == State.Roll ? 1f : 0f;
+            if (swingTimer > 0f)
+            {
+                swingTimer -= Time.deltaTime;
+                rig.AttackIndex = 0;
+                rig.AttackT = 1f - Mathf.Clamp01(swingTimer / 0.34f);
+            }
+            else rig.AttackIndex = -1;
+        }
+
         Vector3 p = transform.position;
         p.x = Mathf.Clamp(p.x, -12f, 12f);
         p.z = Mathf.Clamp(p.z, -12f, 12f);
@@ -416,9 +444,9 @@ public class Hero : Enemy
 
     void SwingSword()
     {
-        if (swordPivot == null) return;
-        swordPivot.localRotation = Quaternion.Euler(0f, -65f, 0f);
-        Invoke(nameof(ResetSword), 0.22f);
+        swingTimer = 0.34f;
+        SimpleVFX.SpawnRing(transform.position,
+            new Color(0.55f, 0.8f, 1f, 0.7f), 2.6f, 0.4f);
     }
 
     void ResetSword()

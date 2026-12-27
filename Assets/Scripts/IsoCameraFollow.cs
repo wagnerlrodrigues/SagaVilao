@@ -4,7 +4,7 @@ using UnityEngine;
 public class IsoCameraFollow : MonoBehaviour
 {
     public Transform Target;
-    public Vector3 Offset = new Vector3(11f, 13f, 11f);
+    public Vector3 Offset = new Vector3(12.5f, 14.5f, 12.5f);
     public float SmoothTime = 0.18f;
 
     Vector3 velocity;

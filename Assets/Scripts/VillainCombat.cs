@@ -61,11 +61,13 @@ public class VillainCombat : MonoBehaviour
     int currentSwing = -1; // 0-3 combo, 4 = pesado RMB
     float bufferedClickTimer;
     Transform swordPivot;
+    CharacterRig rig;
 
     void Awake()
     {
         Instance = this;
-        swordPivot = transform.Find("SwordPivot");
+        swordPivot = CharacterRig.FindDeep(transform, "SwordPivot");
+        rig = GetComponent<CharacterRig>();
     }
 
     public void GainTinta(float amount)
@@ -165,6 +167,9 @@ public class VillainCombat : MonoBehaviour
         }
 
         // Game feel: hit-stop + tremor proporcionais ao golpe.
+        if (heavyHit)
+            SimpleVFX.SpawnRing(transform.position + transform.forward * 1.6f,
+                new Color(0.8f, 0.55f, 1f, 0.85f), 3.2f, 0.5f);
         if (targets.Count > 0)
         {
             SagaFeedback.HitStop(heavyHit ? 0.1f : 0.045f);
@@ -181,8 +186,23 @@ public class VillainCombat : MonoBehaviour
 
     void AnimateSword()
     {
-        if (swordPivot == null || attackDuration <= 0f) return;
+        if (attackDuration <= 0f) return;
         float t = 1f - Mathf.Clamp01(attackTimer / attackDuration);
+        if (rig != null)
+        {
+            rig.AttackIndex = currentSwing;
+            rig.AttackT = t;
+        }
+        if (swordPivot != null)
+        {
+            Vector3 tip = swordPivot.position + swordPivot.up * 2.1f;
+            SimpleVFX.TrailPuff(tip, RangedMode
+                ? new Color(0.8f, 0.55f, 1f, 0.8f)
+                : DamageMultiplier > 1f
+                    ? new Color(1f, 0.62f, 0.25f, 0.8f)
+                    : new Color(0.9f, 0.85f, 1f, 0.65f), 0.22f);
+        }
+        if (swordPivot == null) return;
         float yaw;
         switch (currentSwing)
         {
@@ -192,12 +212,13 @@ public class VillainCombat : MonoBehaviour
             default: yaw = Mathf.Lerp(-40f, 40f, t); break;
         }
         float pitch = currentSwing == 2 ? Mathf.Lerp(-80f, 55f, t) : 0f;
-        swordPivot.localRotation = Quaternion.Euler(pitch, yaw, 0f);
+        swordPivot.localRotation = Quaternion.Euler(90f + pitch, yaw, 0f);
     }
 
     void ResetSword()
     {
-        if (swordPivot != null) swordPivot.localRotation = Quaternion.identity;
+        if (rig != null) rig.AttackIndex = -1;
+        if (swordPivot != null) swordPivot.localRotation = Quaternion.Euler(90f, 0f, 0f);
         currentSwing = -1;
     }
 }

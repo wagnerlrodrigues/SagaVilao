@@ -179,7 +179,7 @@ public class Enemy : MonoBehaviour
     {
         if (barBg == null || Camera.main == null) return;
         float frac = Mathf.Clamp01(Health / MaxHealth);
-        Vector3 pos = transform.position + Vector3.up * 2.05f;
+        Vector3 pos = transform.position + Vector3.up * 2.45f;
         Quaternion rot = Camera.main.transform.rotation;
         barBg.transform.position = pos;
         barBg.transform.rotation = rot;
