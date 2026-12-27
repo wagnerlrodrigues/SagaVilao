@@ -1,0 +1,367 @@
+using UnityEngine;
+
+/// <summary>
+/// O Heroi: unico oponente do duelo Vilao vs Heroi.
+/// Skills: bloquear (com parry e quebra de guarda), rolar/desviar
+/// com invencibilidade, pular com ataque em area, investida cortante,
+/// combo de espada e pocao de cura (uma vez, interrompivel).
+/// </summary>
+public class Hero : Enemy
+{
+    public static Hero Instance { get; private set; }
+    public bool Defeated { get; private set; }
+    public string CurrentState { get { return state.ToString(); } }
+
+    enum State { Chase, Strafe, Telegraph, Attack, Block, Roll, Jump, Dash, Stagger, Heal, Dead }
+
+    [Header("Heroi")]
+    public float HeroHealth = 220f;
+    public float HeroSpeed = 3.4f;
+    public float SwordDamage = 11f;
+    public float SlamDamage = 15f;
+    public float DashDamage = 13f;
+
+    State state = State.Chase;
+    float stateTimer;
+    float decisionTimer;
+    float rollCooldown, blockCooldown, jumpCooldown, dashCooldown, attackCooldown;
+    float blockAge;
+    bool parryWindowUsed;
+    bool potionUsed;
+    Vector3 rollDir, dashDir, jumpFrom, jumpTo;
+    bool dashHitDone;
+    Transform bodyTransform;
+    Transform swordPivot;
+    GameObject shield;
+    float strafeDir = 1f;
+    float strafeTimer;
+
+    protected override void Awake()
+    {
+        Instance = this;
+        MaxHealth = HeroHealth;
+        MoveSpeed = HeroSpeed;
+        AttackDamage = SwordDamage;
+        base.Awake();
+        bodyTransform = transform.Find("Body");
+        swordPivot = transform.Find("SwordPivot");
+        Transform sh = transform.Find("Shield");
+        if (sh != null) { shield = sh.gameObject; shield.SetActive(false); }
+    }
+
+    public void ResetDuel()
+    {
+        Defeated = false;
+        potionUsed = false;
+        state = State.Chase;
+        Health = MaxHealth;
+        transform.position = spawnPos;
+        transform.rotation = Quaternion.LookRotation(Vector3.back);
+        foreach (Renderer r in GetComponentsInChildren<Renderer>(true)) r.enabled = true;
+        if (shield != null) shield.SetActive(false);
+        if (barBg != null) barBg.SetActive(true);
+        if (barFg != null) barFg.SetActive(true);
+    }
+
+    public override bool TakeDamage(float amount, Vector3 knockDir, float knockForce, bool heavyHit = false)
+    {
+        if (Defeated || !IsAlive) return false;
+
+        // Rolando ou no ar: invencivel.
+        if (state == State.Roll || state == State.Jump)
+        {
+            SimpleVFX.SpawnDamageNumber(transform.position, 0f, Color.cyan);
+            return false;
+        }
+
+        VillainController player = VillainController.Instance;
+        bool fromFront = player != null &&
+            Vector3.Dot(transform.forward,
+                (player.transform.position - transform.position).normalized) > 0.25f;
+
+        if (state == State.Block && fromFront)
+        {
+            if (heavyHit)
+            {
+                // Pesado quebra a guarda.
+                SetState(State.Stagger, 1.6f);
+                SimpleVFX.SpawnDisc(transform.position, 1.3f, new Color(1f, 0.8f, 0.2f, 0.8f), 0.5f);
+                return base.TakeDamage(amount * 0.5f, knockDir, knockForce * 0.6f, heavyHit);
+            }
+            if (blockAge < 0.2f && !parryWindowUsed)
+            {
+                // Parry: anula e contra-ataca.
+                parryWindowUsed = true;
+                SimpleVFX.SpawnDisc(transform.position, 1.1f, new Color(0.5f, 0.9f, 1f, 0.9f), 0.4f);
+                StartDash();
+                return false;
+            }
+            // Bloqueio normal: dano bem reduzido, sem empurrao.
+            SimpleVFX.SpawnDamageNumber(transform.position, amount * 0.15f, Color.yellow);
+            return base.TakeDamage(amount * 0.15f, Vector3.zero, 0f, heavyHit);
+        }
+
+        bool killed = base.TakeDamage(amount, knockDir, knockForce * 0.45f, heavyHit);
+
+        // Reacao defensiva: as vezes rola ou bloqueia apos apanhar.
+        if (!killed && state != State.Stagger && state != State.Heal)
+        {
+            float roll = Random.value;
+            if (rollCooldown <= 0f && roll < 0.35f) StartRoll();
+            else if (blockCooldown <= 0f && roll < 0.6f) StartBlock();
+        }
+        return killed;
+    }
+
+    protected override void Die()
+    {
+        Defeated = true;
+        state = State.Dead;
+        foreach (Renderer r in GetComponentsInChildren<Renderer>()) r.enabled = false;
+        if (barBg != null) barBg.SetActive(false);
+        if (barFg != null) barFg.SetActive(false);
+        SimpleVFX.SpawnDisc(transform.position, 2.4f, new Color(1f, 0.85f, 0.3f, 0.9f), 1f);
+    }
+
+    void SetState(State s, float duration)
+    {
+        state = s;
+        stateTimer = duration;
+        if (shield != null) shield.SetActive(s == State.Block);
+        if (s != State.Roll && bodyTransform != null)
+            bodyTransform.localRotation = Quaternion.identity;
+    }
+
+    void StartBlock()
+    {
+        blockCooldown = 3.2f;
+        blockAge = 0f;
+        parryWindowUsed = false;
+        SetState(State.Block, 1.25f);
+    }
+
+    void StartRoll()
+    {
+        VillainController player = VillainController.Instance;
+        rollCooldown = 2.6f;
+        Vector3 away = player != null
+            ? (transform.position - player.transform.position) : -transform.forward;
+        away.y = 0f; away.Normalize();
+        Vector3 side = new Vector3(away.z, 0f, -away.x) * (Random.value < 0.5f ? 1f : -1f);
+        rollDir = (away * 0.7f + side * 0.7f).normalized;
+        SetState(State.Roll, 0.45f);
+    }
+
+    void StartJump(VillainController player)
+    {
+        jumpCooldown = 6.5f;
+        jumpFrom = transform.position;
+        jumpTo = player.transform.position;
+        SimpleVFX.SpawnDisc(jumpTo, 2.2f, new Color(1f, 0.3f, 0.25f, 0.55f), 0.85f);
+        SetState(State.Jump, 0.85f);
+    }
+
+    void StartDash()
+    {
+        VillainController player = VillainController.Instance;
+        if (player == null) return;
+        dashCooldown = 5f;
+        dashHitDone = false;
+        dashDir = player.transform.position - transform.position;
+        dashDir.y = 0f; dashDir.Normalize();
+        transform.rotation = Quaternion.LookRotation(dashDir);
+        SetState(State.Dash, 0.42f);
+    }
+
+    protected override void Update()
+    {
+        if (Defeated)
+        {
+            if (Input.GetKeyDown(KeyCode.Return))
+            {
+                ResetDuel();
+                VillainController p = VillainController.Instance;
+                if (p != null) p.TakeDamage(0f);
+            }
+            return;
+        }
+
+        VillainController player = VillainController.Instance;
+        if (player == null) return;
+
+        rollCooldown -= Time.deltaTime;
+        blockCooldown -= Time.deltaTime;
+        jumpCooldown -= Time.deltaTime;
+        dashCooldown -= Time.deltaTime;
+        attackCooldown -= Time.deltaTime;
+        decisionTimer -= Time.deltaTime;
+        stateTimer -= Time.deltaTime;
+
+        Vector3 toPlayer = player.transform.position - transform.position;
+        toPlayer.y = 0f;
+        float dist = toPlayer.magnitude;
+        Vector3 dirToPlayer = dist > 0.01f ? toPlayer / dist : transform.forward;
+
+        // Reacao ao ataque do Vilao de perto: rolar ou bloquear.
+        VillainCombat combat = VillainCombat.Instance;
+        if ((state == State.Chase || state == State.Strafe) && combat != null &&
+            combat.IsAttacking && dist < 3.4f)
+        {
+            if (rollCooldown <= 0f && Random.value < 0.5f) { StartRoll(); return; }
+            if (blockCooldown <= 0f) { StartBlock(); return; }
+        }
+        // Contra a aura do Vilao: sai de perto rolando.
+        AuraSkill aura = player.GetComponent<AuraSkill>();
+        if (aura != null && aura.IsActive && dist < aura.Radius && rollCooldown <= 0f &&
+            (state == State.Chase || state == State.Strafe))
+        { StartRoll(); return; }
+
+        switch (state)
+        {
+            case State.Roll:
+            {
+                transform.position += rollDir * 9.5f * Time.deltaTime;
+                if (bodyTransform != null)
+                {
+                    float t = 1f - Mathf.Clamp01(stateTimer / 0.45f);
+                    bodyTransform.localRotation = Quaternion.Euler(t * 360f, 0f, 0f);
+                }
+                if (stateTimer <= 0f) SetState(State.Chase, 0f);
+                break;
+            }
+            case State.Block:
+            {
+                blockAge += Time.deltaTime;
+                Face(dirToPlayer, 6f);
+                if (stateTimer <= 0f) SetState(State.Chase, 0f);
+                break;
+            }
+            case State.Jump:
+            {
+                float t = 1f - Mathf.Clamp01(stateTimer / 0.85f);
+                Vector3 pos = Vector3.Lerp(jumpFrom, jumpTo, t);
+                pos.y = Mathf.Sin(t * Mathf.PI) * 2.6f;
+                transform.position = pos;
+                Face(dirToPlayer, 8f);
+                if (stateTimer <= 0f)
+                {
+                    transform.position = new Vector3(jumpTo.x, 0f, jumpTo.z);
+                    SimpleVFX.SpawnDisc(transform.position, 2.2f, new Color(1f, 0.6f, 0.25f, 0.8f), 0.45f);
+                    if (Vector3.Distance(player.transform.position, transform.position) <= 2.2f)
+                        player.TakeDamage(SlamDamage);
+                    SetState(State.Chase, 0f);
+                }
+                break;
+            }
+            case State.Dash:
+            {
+                transform.position += dashDir * 13f * Time.deltaTime;
+                if (!dashHitDone && dist < 1.5f)
+                {
+                    dashHitDone = true;
+                    player.TakeDamage(DashDamage);
+                }
+                if (stateTimer <= 0f) SetState(State.Chase, 0f);
+                break;
+            }
+            case State.Telegraph:
+            {
+                Face(dirToPlayer, 5f);
+                if (bodyRenderer != null)
+                    bodyRenderer.material.color = Mathf.Sin(Time.time * 26f) > 0f
+                        ? new Color(1f, 0.8f, 0.35f) : baseColor;
+                if (stateTimer <= 0f)
+                {
+                    if (bodyRenderer != null) bodyRenderer.material.color = baseColor;
+                    SimpleVFX.SpawnCone(transform.position, transform.forward, 2.5f, 85f,
+                        new Color(0.55f, 0.8f, 1f, 0.5f));
+                    SwingSword();
+                    if (dist <= 2.5f &&
+                        Vector3.Angle(transform.forward, dirToPlayer) <= 45f)
+                        player.TakeDamage(SwordDamage);
+                    attackCooldown = 1.15f;
+                    SetState(State.Chase, 0f);
+                }
+                break;
+            }
+            case State.Stagger:
+                if (stateTimer <= 0f) SetState(State.Chase, 0f);
+                break;
+            case State.Heal:
+            {
+                if (stateTimer <= 0f)
+                {
+                    Health = Mathf.Min(MaxHealth, Health + MaxHealth * 0.3f);
+                    SimpleVFX.SpawnDisc(transform.position, 1.4f, new Color(0.4f, 1f, 0.5f, 0.8f), 0.7f);
+                    SetState(State.Chase, 0f);
+                }
+                break;
+            }
+            default: // Chase / Strafe
+            {
+                Face(dirToPlayer, 7f);
+
+                // Pocao uma vez, com pouca vida e longe do Vilao.
+                if (!potionUsed && Health < MaxHealth * 0.35f && dist > 5f)
+                {
+                    potionUsed = true;
+                    SetState(State.Heal, 1.6f);
+                    break;
+                }
+
+                if (decisionTimer <= 0f)
+                {
+                    decisionTimer = 0.35f;
+                    float r = Random.value;
+                    bool playerRanged = combat != null && combat.RangedMode;
+                    if (dist > 4.5f && jumpCooldown <= 0f && r < 0.45f) { StartJump(player); break; }
+                    if (dist > 3f && dist < 8f && dashCooldown <= 0f && r < 0.4f) { StartDash(); break; }
+                    if (playerRanged && blockCooldown <= 0f && r < 0.6f) { StartBlock(); break; }
+                    if (dist <= 2.3f && attackCooldown <= 0f)
+                    { SetState(State.Telegraph, 0.5f); break; }
+                    strafeDir = Random.value < 0.5f ? 1f : -1f;
+                    state = r < 0.45f ? State.Strafe : State.Chase;
+                    strafeTimer = 0.9f;
+                }
+
+                if (state == State.Strafe && dist > 2f && dist < 6f)
+                {
+                    strafeTimer -= Time.deltaTime;
+                    Vector3 side = new Vector3(dirToPlayer.z, 0f, -dirToPlayer.x) * strafeDir;
+                    transform.position += side * MoveSpeed * 0.75f * Time.deltaTime;
+                    if (strafeTimer <= 0f) state = State.Chase;
+                }
+                else if (dist > 2.0f)
+                {
+                    transform.position += dirToPlayer * MoveSpeed * Time.deltaTime;
+                }
+                break;
+            }
+        }
+
+        Vector3 p = transform.position;
+        p.x = Mathf.Clamp(p.x, -12f, 12f);
+        p.z = Mathf.Clamp(p.z, -12f, 12f);
+        if (state != State.Jump) p.y = 0f;
+        transform.position = p;
+    }
+
+    void Face(Vector3 dir, float speed)
+    {
+        if (dir.sqrMagnitude < 0.001f) return;
+        transform.rotation = Quaternion.Slerp(transform.rotation,
+            Quaternion.LookRotation(dir), speed * Time.deltaTime);
+    }
+
+    void SwingSword()
+    {
+        if (swordPivot == null) return;
+        swordPivot.localRotation = Quaternion.Euler(0f, -65f, 0f);
+        Invoke(nameof(ResetSword), 0.22f);
+    }
+
+    void ResetSword()
+    {
+        if (swordPivot != null) swordPivot.localRotation = Quaternion.identity;
+    }
+}

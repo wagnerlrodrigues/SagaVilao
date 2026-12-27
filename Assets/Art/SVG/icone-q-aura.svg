@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="auraCore" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#f3e9ff"/>
+      <stop offset="0.45" stop-color="#c77dff"/>
+      <stop offset="1" stop-color="#5a1f8a"/>
+    </radialGradient>
+  </defs>
+  <rect x="14" y="14" width="228" height="228" rx="44" fill="#1d0b33" stroke="#0f0520" stroke-width="8"/>
+  <circle cx="128" cy="128" r="92" fill="none" stroke="#7b2cbf" stroke-width="10" stroke-dasharray="26 16" stroke-linecap="round"/>
+  <circle cx="128" cy="128" r="70" fill="none" stroke="#a63df0" stroke-width="12" stroke-dasharray="40 22" stroke-linecap="round"/>
+  <circle cx="128" cy="128" r="46" fill="url(#auraCore)" stroke="#e0b3ff" stroke-width="6"/>
+  <path d="M104 128 C104 112 118 102 132 108 C146 114 148 132 136 142 C124 152 106 144 104 128 Z" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="128" cy="128" r="9" fill="#ffffff"/>
+  <path d="M128 28 L133 40 L145 45 L133 50 L128 62 L123 50 L111 45 L123 40 Z" fill="#ffffff"/>
+  <path d="M48 178 L52 188 L62 192 L52 196 L48 206 L44 196 L34 192 L44 188 Z" fill="#e0b3ff"/>
+  <path d="M208 178 L212 188 L222 192 L212 196 L208 206 L204 196 L194 192 L204 188 Z" fill="#e0b3ff"/>
+</svg>

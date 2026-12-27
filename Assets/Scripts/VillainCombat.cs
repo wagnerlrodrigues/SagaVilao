@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Combate do Vilao: combo de 4 golpes (LMB), pesado direto (RMB),
+/// recurso Tinta (aprovado: enche acertando golpes, alimenta o R).
+/// Numeros iniciais = tabela proposta do GDD v1.1, editaveis no Inspector.
+/// </summary>
+public class VillainCombat : MonoBehaviour
+{
+    public static VillainCombat Instance { get; private set; }
+
+    [Serializable]
+    public class ComboHit
+    {
+        public string Name;
+        public float Damage;
+        public float Range;
+        public float Angle;
+        public float Duration;
+        public float KnockForce;
+        public float LungeSpeed;
+    }
+
+    [Header("Combo (LMB) - valores propostos do GDD")]
+    public List<ComboHit> Combo = new List<ComboHit>
+    {
+        new ComboHit { Name = "Lua esq->dir",  Damage = 10f, Range = 2.2f, Angle = 90f, Duration = 0.32f, KnockForce = 2f },
+        new ComboHit { Name = "Lua dir->esq",  Damage = 10f, Range = 2.2f, Angle = 90f, Duration = 0.32f, KnockForce = 2f },
+        new ComboHit { Name = "Lua vertical",  Damage = 13f, Range = 2.3f, Angle = 80f, Duration = 0.38f, KnockForce = 3f },
+        new ComboHit { Name = "Pesado investida", Damage = 20f, Range = 2.4f, Angle = 90f, Duration = 0.55f, KnockForce = 7f, LungeSpeed = 7f },
+    };
+    public float ComboWindow = 0.9f;
+
+    [Header("Pesado (RMB)")]
+    public float HeavyDamage = 18f;
+    public float HeavyRange = 2.4f;
+    public float HeavyAngle = 70f;
+    public float HeavyDuration = 0.6f;
+
+    [Header("Modo a distancia (especial R)")]
+    public bool RangedMode;
+    public float RangedDamage = 12f;
+    public float RangedRange = 7f;
+    public float RangedAngle = 60f;
+
+    [Header("Tinta")]
+    public float MaxTinta = 100f;
+    public float Tinta { get; private set; }
+
+    /// <summary>Multiplicador do buff (E). 1 = normal, 2 = buff ativo.</summary>
+    public float DamageMultiplier = 1f;
+    public int NextComboIndex { get { return comboIndex; } }
+    public bool IsAttacking { get { return attackTimer > 0f; } }
+
+    int comboIndex;
+    float comboResetTimer;
+    float attackTimer;
+    float attackDuration;
+    int currentSwing = -1; // 0-3 combo, 4 = pesado RMB
+    float bufferedClickTimer;
+    Transform swordPivot;
+
+    void Awake()
+    {
+        Instance = this;
+        swordPivot = transform.Find("SwordPivot");
+    }
+
+    public void GainTinta(float amount)
+    {
+        Tinta = Mathf.Clamp(Tinta + amount, 0f, MaxTinta);
+    }
+
+    public void SetTinta(float value)
+    {
+        Tinta = Mathf.Clamp(value, 0f, MaxTinta);
+    }
+
+    void Update()
+    {
+        if (comboResetTimer > 0f)
+        {
+            comboResetTimer -= Time.deltaTime;
+            if (comboResetTimer <= 0f) comboIndex = 0;
+        }
+        if (bufferedClickTimer > 0f) bufferedClickTimer -= Time.deltaTime;
+
+        bool locked = VillainController.Instance != null && VillainController.Instance.ControlLocked;
+
+        if (!locked && Input.GetMouseButtonDown(0)) bufferedClickTimer = 0.15f;
+
+        if (attackTimer > 0f)
+        {
+            attackTimer -= Time.deltaTime;
+            AnimateSword();
+            if (attackTimer <= 0f) ResetSword();
+        }
+        else if (!locked)
+        {
+            if (Input.GetMouseButtonDown(1)) StartHeavy();
+            else if (bufferedClickTimer > 0f)
+            {
+                bufferedClickTimer = 0f;
+                StartComboHit();
+            }
+        }
+    }
+
+    void StartComboHit()
+    {
+        ComboHit hit = Combo[comboIndex];
+        currentSwing = comboIndex;
+        attackDuration = hit.Duration;
+        attackTimer = hit.Duration;
+        comboResetTimer = ComboWindow;
+
+        if (hit.LungeSpeed > 0f && VillainController.Instance != null)
+            VillainController.Instance.ExternalVelocity = transform.forward * hit.LungeSpeed;
+
+        bool lastHit = comboIndex == Combo.Count - 1;
+        ApplyHit(hit.Damage, hit.Range, hit.Angle, hit.KnockForce, lastHit);
+        comboIndex = lastHit ? 0 : comboIndex + 1;
+    }
+
+    void StartHeavy()
+    {
+        currentSwing = 4;
+        attackDuration = HeavyDuration;
+        attackTimer = HeavyDuration;
+        comboIndex = 0;
+        ApplyHit(HeavyDamage, HeavyRange, HeavyAngle, 6f, true);
+    }
+
+    void ApplyHit(float damage, float range, float angle, float knockForce, bool heavyHit)
+    {
+        float finalDamage = damage;
+        float finalRange = range;
+        float finalAngle = angle;
+        if (RangedMode)
+        {
+            finalDamage = RangedDamage;
+            finalRange = RangedRange;
+            finalAngle = RangedAngle;
+        }
+        finalDamage *= DamageMultiplier;
+
+        Color vfxColor = RangedMode
+            ? new Color(0.75f, 0.5f, 1f, 0.55f)
+            : new Color(1f, 1f, 1f, 0.4f);
+        SimpleVFX.SpawnCone(transform.position, transform.forward, finalRange, finalAngle, vfxColor);
+
+        List<Enemy> targets = CombatShapes.EnemiesInCone(
+            transform.position, transform.forward, finalRange, finalAngle);
+        foreach (Enemy e in targets)
+        {
+            Vector3 dir = e.transform.position - transform.position;
+            bool killed = e.TakeDamage(finalDamage, dir, knockForce, heavyHit);
+            GainTinta(heavyHit ? 4f : 2f);
+            if (killed) GainTinta(6f);
+        }
+
+        // Hit-stop leve nos golpes pesados que acertam.
+        if (heavyHit && targets.Count > 0)
+            StartCoroutine(HitStop());
+    }
+
+    System.Collections.IEnumerator HitStop()
+    {
+        Time.timeScale = 0.08f;
+        yield return new WaitForSecondsRealtime(0.045f);
+        Time.timeScale = 1f;
+    }
+
+    void AnimateSword()
+    {
+        if (swordPivot == null || attackDuration <= 0f) return;
+        float t = 1f - Mathf.Clamp01(attackTimer / attackDuration);
+        float yaw;
+        switch (currentSwing)
+        {
+            case 0: yaw = Mathf.Lerp(-70f, 70f, t); break;   // esq -> dir
+            case 1: yaw = Mathf.Lerp(70f, -70f, t); break;   // dir -> esq
+            case 2: yaw = 0f; break;                          // vertical (pitch abaixo)
+            default: yaw = Mathf.Lerp(-40f, 40f, t); break;
+        }
+        float pitch = currentSwing == 2 ? Mathf.Lerp(-80f, 55f, t) : 0f;
+        swordPivot.localRotation = Quaternion.Euler(pitch, yaw, 0f);
+    }
+
+    void ResetSword()
+    {
+        if (swordPivot != null) swordPivot.localRotation = Quaternion.identity;
+        currentSwing = -1;
+    }
+}
