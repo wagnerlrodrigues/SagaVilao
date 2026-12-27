@@ -267,7 +267,9 @@ public class TestHUD : MonoBehaviour
                 "Espaco/Shift esquiva com i-frames    V pocao de tinta (+35%)",
                 "Q Aura de Tinta    E Buff 2x    R Especial (100 de tinta)",
                 "Venca para o Heroi subir de nivel: ele aprende e tem medo.",
-                "No menu, retroceda o nivel para treinar ou farmar Fragmentos." };
+                "No menu, retroceda o nivel para treinar ou farmar Fragmentos.",
+                "Controle: analogico mover, X combo, Y pesado, A esquiva, B pocao,",
+                "LB aura, RB buff, RT especial, R3 mira, Start pausa." };
             foreach (string line in help)
             {
                 GUI.Label(new Rect(cx - 460, y, 920, 26), line, small);
@@ -300,7 +302,9 @@ public class TestHUD : MonoBehaviour
         }
         y += 6f;
         GUI.Label(new Rect(cx - 460, y, 920, 24),
-            "Setas/W-S navegar    A/D ou <-/-> ajustar nivel e aparencia    Enter confirmar", small);
+            SagaInput.PadConnected
+                ? "Controle conectado! D-pad/analogico navegar, A confirmar, B voltar"
+                : "Setas/W-S navegar    A/D ajustar    Enter confirmar    (conecte um controle!)", small);
         y += 26f;
         GUI.Label(new Rect(cx - 460, y, 920, 24),
             "Aparencias: 2 Capitulo em Chamas 60   3 Pagina Congelada 120   4 Autor Dourado 250 Fragmentos", small);

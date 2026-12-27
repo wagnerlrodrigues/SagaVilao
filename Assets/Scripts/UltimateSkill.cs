@@ -58,7 +58,7 @@ public class UltimateSkill : MonoBehaviour
             return;
         }
 
-        if (Input.GetKeyDown(Key)) TryActivate();
+        if (SagaInput.UltDown) TryActivate();
     }
 
     void TryActivate()

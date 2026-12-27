@@ -296,7 +296,7 @@ public class Hero : Enemy
     {
         if (Defeated)
         {
-            if (Input.GetKeyDown(KeyCode.Return))
+            if (SagaInput.ConfirmDown)
             {
                 ResetDuel();
                 VillainController playerRef = VillainController.Instance;

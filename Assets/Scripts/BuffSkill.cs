@@ -21,7 +21,7 @@ public class BuffSkill : MonoBehaviour
         if (cooldownTimer > 0f) cooldownTimer -= Time.deltaTime;
 
         bool locked = VillainController.Instance != null && VillainController.Instance.ControlLocked;
-        if (!locked && !IsActive && cooldownTimer <= 0f && Input.GetKeyDown(Key))
+        if (!locked && !IsActive && cooldownTimer <= 0f && SagaInput.BuffDown)
         {
             SagaProgress.NoteBuff();
             activeTimer = Duration;

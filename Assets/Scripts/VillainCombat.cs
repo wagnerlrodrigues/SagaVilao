@@ -91,7 +91,7 @@ public class VillainCombat : MonoBehaviour
 
         bool locked = VillainController.Instance != null && VillainController.Instance.ControlLocked;
 
-        if (!locked && Input.GetMouseButtonDown(0)) bufferedClickTimer = 0.15f;
+        if (!locked && SagaInput.AttackDown) bufferedClickTimer = 0.15f;
 
         if (attackTimer > 0f)
         {
@@ -101,7 +101,7 @@ public class VillainCombat : MonoBehaviour
         }
         else if (!locked)
         {
-            if (Input.GetMouseButtonDown(1)) StartHeavy();
+            if (SagaInput.HeavyDown) StartHeavy();
             else if (bufferedClickTimer > 0f)
             {
                 bufferedClickTimer = 0f;

@@ -24,34 +24,30 @@ public class SagaFlow : MonoBehaviour
             SagaSkins.HandleKeys();
             if (TestHUD.ShowAchievements || TestHUD.ShowHelp)
             {
-                if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Return))
+                if (SagaInput.BackDown || SagaInput.ConfirmDown)
                 { TestHUD.ShowAchievements = false; TestHUD.ShowHelp = false; SagaAudio.Ui(); }
             }
             else
             {
-                if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W))
-                { TestHUD.MenuIndex = (TestHUD.MenuIndex + 4) % 5; SagaAudio.Ui(); }
-                if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S))
-                { TestHUD.MenuIndex = (TestHUD.MenuIndex + 1) % 5; SagaAudio.Ui(); }
-                if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A))
-                    TestHUD.AdjustMenuItem(-1);
-                if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D))
-                    TestHUD.AdjustMenuItem(1);
-                if (Input.GetKeyDown(KeyCode.Return))
+                int mv = SagaInput.MenuVertical();
+                if (mv != 0)
+                { TestHUD.MenuIndex = (TestHUD.MenuIndex + mv + 5) % 5; SagaAudio.Ui(); }
+                int mh = SagaInput.MenuHorizontal();
+                if (mh != 0) TestHUD.AdjustMenuItem(mh);
+                if (SagaInput.ConfirmDown)
                     TestHUD.ActivateMenuItem(TestHUD.MenuIndex);
             }
         }
         if (false) { }
         else if (State == FlowState.Playing &&
-                 (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P)))
+                 (SagaInput.PauseDown))
         {
             State = FlowState.Paused;
             Time.timeScale = 0f;
             SagaAudio.Ui();
         }
         else if (State == FlowState.Paused &&
-                 (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P) ||
-                  Input.GetKeyDown(KeyCode.Return)))
+                 (SagaInput.PauseDown || SagaInput.ConfirmDown))
         {
             State = FlowState.Playing;
             Time.timeScale = 1f;

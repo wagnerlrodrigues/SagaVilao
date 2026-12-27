@@ -145,7 +145,7 @@ public class VillainController : MonoBehaviour
             move *= MoveSpeed;
 
             // Esquiva/rolamento: Espaco ou Shift, custa stamina, i-frames.
-            if ((Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.LeftShift)) &&
+            if (SagaInput.DodgeDown &&
                 dodgeCooldown <= 0f && Stamina >= DodgeCost)
             {
                 Stamina -= DodgeCost;
@@ -157,7 +157,7 @@ public class VillainController : MonoBehaviour
                 move = dodgeDir * 11.5f;
             }
 
-            if (Input.GetKeyDown(KeyCode.V) && Potions > 0 && Health < MaxHealth)
+            if (SagaInput.PotionDown && Potions > 0 && Health < MaxHealth)
             {
                 Potions--;
                 Health = Mathf.Min(MaxHealth, Health + MaxHealth * 0.35f);
@@ -166,7 +166,7 @@ public class VillainController : MonoBehaviour
                     new Color(0.75f, 0.45f, 1f), 18);
                 SagaFeedback.Toast("Vilao: 'Tinta fresca. Delicia.' (" + Potions + " restantes)", 2f);
             }
-            if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.F))
+            if (SagaInput.LockDown)
             {
                 LockOn = !LockOn;
                 SagaFeedback.Toast(LockOn
