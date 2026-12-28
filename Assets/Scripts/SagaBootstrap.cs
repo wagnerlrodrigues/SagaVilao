@@ -812,10 +812,19 @@ public class SagaBootstrap : MonoBehaviour
         Primitive(PrimitiveType.Sphere, "HandRMesh", handR, Vector3.zero,
             new Vector3(0.27f, 0.25f, 0.27f), skin, SagaTextures.Kind.Skin, 1f);
         BuildSword(handR, 1.45f, new Color(0.95f, 0.97f, 1f),
-            new Color(1f, 0.82f, 0.35f), new Color(0.35f, 0.65f, 1f));
+            new Color(1f, 0.82f, 0.35f), new Color(0.35f, 0.65f, 1f),
+            "EspadaHeroi");
 
         // Escudo redondo modelado com brasao (visivel ao bloquear).
         Transform shield = Pivot("Shield", handL, new Vector3(-0.08f, -0.05f, 0.22f));
+        GameObject shieldPrefab = Resources.Load<GameObject>("Models/EscudoHeroi");
+        if (shieldPrefab != null)
+        {
+            GameObject sm = Object.Instantiate(shieldPrefab, shield);
+            sm.name = "ShieldModel";
+            sm.transform.localPosition = Vector3.zero;
+            sm.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        }
         GameObject shieldDisc = Primitive(PrimitiveType.Cylinder, "ShieldDisc", shield,
             Vector3.zero, new Vector3(0.92f, 0.09f, 0.92f),
             armor, SagaTextures.Kind.Metal, 1f);
@@ -832,6 +841,13 @@ public class SagaBootstrap : MonoBehaviour
             Material em = new Material(Shader.Find("Sprites/Default"));
             em.mainTexture = SagaIcons.Get("brasao-heroi");
             er.material = em;
+        }
+        if (shieldPrefab != null)
+        {
+            shieldDisc.SetActive(false);
+            Transform bossT = shield.Find("ShieldBoss");
+            if (bossT != null) bossT.gameObject.SetActive(false);
+            emblem.SetActive(false);
         }
         shield.gameObject.SetActive(false);
 
