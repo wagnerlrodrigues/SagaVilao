@@ -353,6 +353,8 @@ public class TestHUD : MonoBehaviour
             "Capitulo 1: Vila do Comeco Feliz",
             "Capitulo 2: Floresta do Atalho",
             "Capitulo 3: Torneio dos Campeoes",
+            "Capitulo 4: Biblioteca das Edicoes",
+            "Capitulo 5: Castelo do Ultimo Capitulo",
             "Heroi:  < Nv." + SagaProgress.HeroLevel + " " +
                 SagaProgress.HeroTitle(SagaProgress.HeroLevel) + " >" +
                 "  (max " + SagaProgress.UnlockedLevel + ")",
@@ -364,13 +366,13 @@ public class TestHUD : MonoBehaviour
         for (int i = 0; i < items.Length; i++)
         {
             bool sel = MenuIndex == i;
-            if (GUI.Button(new Rect(cx - 330, y, 660, 40),
+            if (GUI.Button(new Rect(cx - 330, y, 660, 34),
                     (sel ? "> " : "") + items[i], sel ? btnSel : btn))
             {
                 MenuIndex = i;
                 ActivateMenuItem(i);
             }
-            y += 47f;
+            y += 40f;
         }
         y += 4f;
         GUI.Label(new Rect(cx - 460, y, 920, 24),
@@ -393,21 +395,23 @@ public class TestHUD : MonoBehaviour
         else if (i == 1) SagaMode.Load(1);
         else if (i == 2) SagaMode.Load(2);
         else if (i == 3) SagaMode.Load(3);
-        else if (i == 6) ShowAchievements = true;
-        else if (i == 7) ShowShop = true;
-        else if (i == 8) ShowRecord = true;
-        else if (i == 9) ShowHelp = true;
+        else if (i == 4) SagaMode.Load(4);
+        else if (i == 5) SagaMode.Load(5);
+        else if (i == 8) ShowAchievements = true;
+        else if (i == 9) ShowShop = true;
+        else if (i == 10) ShowRecord = true;
+        else if (i == 11) ShowHelp = true;
     }
 
     public static void AdjustMenuItem(int dir)
     {
-        if (MenuIndex == 4)
+        if (MenuIndex == 6)
         {
             SagaProgress.SetSelectedLevel(SagaProgress.HeroLevel + dir);
             SagaBootstrap.ApplyArenaEvolution();
             SagaAudio.Ui();
         }
-        else if (MenuIndex == 5)
+        else if (MenuIndex == 7)
         {
             int next = SagaSkins.Selected + dir;
             if (next < 0) next = 3;
