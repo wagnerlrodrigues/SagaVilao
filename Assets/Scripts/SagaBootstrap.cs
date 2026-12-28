@@ -57,6 +57,7 @@ public class SagaBootstrap : MonoBehaviour
         BuildCameraAndLight(vilao.transform);
         if (Camera.main != null && Camera.main.GetComponent<SagaPost>() == null) Camera.main.gameObject.AddComponent<SagaPost>();
         SagaVisuals.ApplyChapterPalette(SagaMode.Current);
+        if (chapter) SagaGameplay.SpawnChapterExtras(SagaMode.Current);
         if (SagaMode.Current == 1) SagaVisuals.ScatterVillageProps(); else if (!chapter) SagaVisuals.ScatterArenaProps();
         gameObject.AddComponent<SagaFeedback>();
         gameObject.AddComponent<DustMotes>();

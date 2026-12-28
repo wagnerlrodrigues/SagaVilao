@@ -94,7 +94,8 @@ public class TestHUD : MonoBehaviour
                  SagaProgress.ComboChain >= 5 ? " EXCELENTE!" : " BOM!"), comboStyle);
         }
         GUI.Label(new Rect(20, 154, 432, 22),
-            "Q aura   E buff 2x   R especial   Tab/F mira   Vitorias: " +
+            "Q aura   E buff 2x   R especial   T reescrever   Paginas: " +
+            SagaPages.Total() + "/15   Vitorias: " +
             SagaProgress.Wins + "   Mortes: " + SagaProgress.Deaths +
             (SagaProgress.BestTime > 0f
                 ? "   Recorde: " + SagaProgress.BestTime.ToString("0") + "s" : ""));
@@ -247,7 +248,8 @@ public class TestHUD : MonoBehaviour
         GUI.Label(new Rect(cx - 460, y, 920, 26),
             "Vitorias: " + SagaProgress.Wins + "   Mortes: " + SagaProgress.Deaths +
             "   Fragmentos: " + SagaProgress.Fragments +
-            "   Conquistas: " + SagaAchievements.UnlockedCount() + "/8" +
+            "   Conquistas: " + SagaAchievements.UnlockedCount() + "/9" +
+            "   Paginas Perdidas: " + SagaPages.Total() + "/15" +
             "   Maior combo: " + SagaProgress.BestCombo +
             (SagaProgress.BestTime > 0f
                 ? "   Recorde: " + SagaProgress.BestTime.ToString("0") + "s" : ""), small);
@@ -333,10 +335,12 @@ public class TestHUD : MonoBehaviour
                 "C dash ofensivo (Rasgo Sombrio)    G/botao do meio parry do Vilao",
                 "Espaco/Shift esquiva com i-frames    V pocao de tinta (+35%)",
                 "Q Aura de Tinta    E Buff 2x    R Especial (100 de tinta)",
+                "T reescreve palavras na Biblioteca (custa 15 de tinta)",
+                "Paginas Perdidas douradas: 3 por capitulo, 15 no total.",
                 "Venca para o Heroi subir de nivel: ele aprende e tem medo.",
                 "No menu, retroceda o nivel para treinar ou farmar Fragmentos.",
                 "Controle: analogico mover, X combo, Y pesado, A esquiva, B pocao,",
-                "LB aura, RB buff, RT especial, R3 mira, Start pausa." };
+                "LB aura, RB buff, RT especial, R3 mira, Start pausa, botao 10 reescreve." };
             foreach (string line in help)
             {
                 GUI.Label(new Rect(cx - 460, y, 920, 26), line, small);
@@ -359,7 +363,7 @@ public class TestHUD : MonoBehaviour
                 SagaProgress.HeroTitle(SagaProgress.HeroLevel) + " >" +
                 "  (max " + SagaProgress.UnlockedLevel + ")",
             "Aparencia:  <  " + SagaSkins.Names[SagaSkins.Selected] + "  >",
-            "Conquistas (" + SagaAchievements.UnlockedCount() + "/8)",
+            "Conquistas (" + SagaAchievements.UnlockedCount() + "/9)",
             "Loja de melhorias",
             "Registro do confronto",
             "Como jogar" };

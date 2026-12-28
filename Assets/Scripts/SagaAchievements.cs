@@ -6,7 +6,7 @@ public static class SagaAchievements
     static readonly string[] Names = {
         "Primeira Pagina Virada", "Nem um Arranhao", "Mau Momento para Beber",
         "Escudo de Papel", "Final Reescrito", "Capitulo Curto",
-        "Transformacao Favorita", "Mais uma Pagina Rasgada" };
+        "Transformacao Favorita", "Mais uma Pagina Rasgada", "Li o Livro Inteiro" };
 
     public static int GuardBreaks { get; private set; }
     static bool loaded;
@@ -46,7 +46,8 @@ public static class SagaAchievements
             SagaProgress.Wins >= 10,
             false, // recorde: marcado ao bater
             SagaProgress.UltUses >= 20,
-            SagaProgress.Deaths >= 10 };
+            SagaProgress.Deaths >= 10,
+            SagaPages.Total() >= 15 };
         for (int i = 0; i < Names.Length; i++)
             if (done[i]) Unlock(i);
     }
@@ -57,7 +58,8 @@ public static class SagaAchievements
             "venca o primeiro duelo", "venca sem tomar dano",
             "interrompa 5 curas do Heroi", "quebre a guarda 10 vezes",
             "venca o Heroi no Nv.10", "bata seu recorde de tempo",
-            "use o especial R 20 vezes", "morra 10 vezes" };
+            "use o especial R 20 vezes", "morra 10 vezes",
+            "colete as 15 Paginas Perdidas" };
         string[] lines = new string[Names.Length];
         for (int i = 0; i < Names.Length; i++)
             lines[i] = (PlayerPrefs.GetInt("saga_ach" + i, 0) == 1 ? "[X] " : "[ ] ") +

@@ -52,6 +52,11 @@ public static class SagaInput
     {
         get { return Input.GetKeyDown(KeyCode.C) || Btn(6); }
     }
+    /// <summary>Interagir / reescrever palavra: T ou botao 10 do controle.</summary>
+    public static bool InteractDown
+    {
+        get { return Input.GetKeyDown(KeyCode.T) || Btn(10); }
+    }
     public static bool ParryDown
     {
         get { return Input.GetKeyDown(KeyCode.G) || Input.GetMouseButtonDown(2); }
