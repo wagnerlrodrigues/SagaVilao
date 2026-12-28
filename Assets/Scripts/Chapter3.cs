@@ -12,7 +12,8 @@ public class TournamentObjective : MonoBehaviour
     };
     void Start()
     {
-        SagaFeedback.Toast("Capitulo 3: Torneio dos Campeoes! A plateia torce... pelo Vilao?", 4.2f);
+        SagaStory.SetObjective("Venca os 4 rounds do Torneio dos Campeoes",
+            new Vector3(0f, 0f, 10f));
         SpawnRound();
     }
     void SpawnRound()
@@ -20,11 +21,17 @@ public class TournamentObjective : MonoBehaviour
         if (round >= Names.Length)
         {
             SagaProgress.AddFragments(80);
-            SagaFeedback.Toast("CAMPEAO DO TORNEIO! +80 Fragmentos. O Heroi assistiu tudo da tribuna...", 5f);
-            SagaMode.Load(0);
+            bool up = SagaProgress.RegisterChapterClear(3);
+            SagaStory.ClearObjective();
+            SagaAudio.LaughVilao();
+            SagaFeedback.Toast("CAMPEAO DO TORNEIO! +80 Fragmentos.", 5f);
+            SagaScript.ChapterOutro(3, SagaProgress.UnlockedLevel, up,
+                () => SagaMode.Load(0));
             return;
         }
         SagaFeedback.Toast("Round " + (round + 1) + ": " + Names[round] + "!", 3.2f);
+        SagaStory.SetObjective("Round " + (round + 1) + "/4: derrote " + Names[round],
+            new Vector3(0f, 0f, 10f));
         current = Chapter3.SpawnChampion(new Vector3(0f, 0f, 10f), round);
         var champ = current.GetComponent<Champion>();
         champ.Objective = this;

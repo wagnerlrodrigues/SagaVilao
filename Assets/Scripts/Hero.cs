@@ -50,6 +50,9 @@ public class Hero : Enemy
     GameObject shield;
     float strafeDir = 1f;
     float strafeTimer;
+    int comboStep;            // Nv.4: combo duplo
+    float pageCooldown;       // Nv.9: invocacao de pagina
+    GameObject pageProj; Vector3 pageVel; bool pageActive;
 
     protected override void Awake()
     {
@@ -103,6 +106,9 @@ public class Hero : Enemy
         state = State.Chase;
         Health = MaxHealth;
         transform.position = spawnPos;
+        SagaStory.SetObjective("Derrote o Heroi Nv." + Level + " (" +
+            SagaProgress.HeroTitle(Level) + ") - ele aprende a cada derrota",
+            spawnPos);
         transform.rotation = Quaternion.LookRotation(Vector3.back);
         foreach (Renderer r in GetComponentsInChildren<Renderer>(true)) r.enabled = true;
         if (shield != null) shield.SetActive(false);
@@ -118,6 +124,15 @@ public class Hero : Enemy
         if (state == State.Roll || state == State.Jump)
         {
             SimpleVFX.SpawnDamageNumber(transform.position, 0f, Color.cyan);
+            // Nv.2 Esquiva Perfeita: desviar de golpe vira contra-ataque.
+            if (Level >= 2 && state == State.Roll && attackCooldown <= 0f &&
+                Random.value < 0.45f)
+            {
+                SagaFeedback.Toast("Heroi: 'Esquiva perfeita! Aprendi apanhando!'", 1.8f);
+                SagaAudio.TauntHeroi();
+                attackCooldown = 0.9f;
+                SetState(State.Telegraph, 0.32f);
+            }
             return false;
         }
 
@@ -181,6 +196,7 @@ public class Hero : Enemy
         SagaProgress.NoteComboHit();
         SagaProgress.FightDamageDealt += amount;
         bool killed = base.TakeDamage(amount, knockDir, knockForce * 0.45f, heavyHit);
+        if (!killed && Random.value < 0.5f) SagaAudio.GruntHeroi();
         if (!killed && Level >= 7 && Phase2 && Health < MaxHealth * 0.25f &&
             MoveSpeed < HeroSpeed * 1.35f)
         {
@@ -231,6 +247,11 @@ public class Hero : Enemy
             "Narrador: 'Eu avisei que o final era feliz. Tecnicamente, para alguem.'",
             "Narrador: 'Parabens, Vilao. Vou ali chorar na margem.'" };
         SagaFeedback.Toast(winLines[SagaProgress.Wins % winLines.Length], 3.6f);
+        SagaAudio.LaughVilao();
+        SagaStory.SetObjective("Heroi derrotado! Enter/A: ele volta mais esperto (Nv." +
+            Mathf.Min(10, Level + 1) + " - " + SagaScript.AbilityName(Mathf.Min(10, Level + 1)) + ")",
+            transform.position);
+        SagaScript.HeroDefeated(Level, null);
         if (VillainController.Instance != null &&
             VillainController.Instance.Health >= VillainController.Instance.MaxHealth)
             SagaAchievements.Unlock(1); // Nem um Arranhao
@@ -245,6 +266,52 @@ public class Hero : Enemy
             SimpleVFX.Burst(transform.position + Vector3.up * (3f + i * 0.14f) +
                 new Vector3(Random.Range(-2.4f, 2.4f), 0f, Random.Range(-2.4f, 2.4f)),
                 new Color(1f, 0.94f, 0.8f), 2);
+    }
+
+    void SpawnPageProjectile(VillainController player)
+    {
+        if (pageProj == null)
+        {
+            pageProj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            pageProj.name = "PaginaInvocada";
+            Object.Destroy(pageProj.GetComponent<Collider>());
+            pageProj.transform.localScale = new Vector3(0.7f, 0.95f, 0.06f);
+            pageProj.GetComponent<Renderer>().material =
+                SimpleVFX.OpaqueMat(new Color(0.98f, 0.94f, 0.82f));
+        }
+        pageProj.SetActive(true);
+        pageProj.transform.position = transform.position + Vector3.up * 2.2f;
+        Vector3 dir = (player.transform.position + Vector3.up * 1.4f) -
+            pageProj.transform.position;
+        pageVel = dir.normalized * 8.5f;
+        pageActive = true;
+    }
+
+    void UpdatePageProjectile(VillainController player)
+    {
+        if (!pageActive || pageProj == null || player == null) return;
+        // Teleguiado leve: curva em direcao ao Vilao.
+        Vector3 want = ((player.transform.position + Vector3.up * 1.4f) -
+            pageProj.transform.position).normalized * 8.5f;
+        pageVel = Vector3.Lerp(pageVel, want, 1.6f * Time.deltaTime);
+        pageProj.transform.position += pageVel * Time.deltaTime;
+        pageProj.transform.rotation = Quaternion.Euler(
+            Time.time * 420f, Time.time * 300f, 0f);
+        SimpleVFX.TrailPuff(pageProj.transform.position,
+            new Color(0.9f, 0.85f, 1f, 0.6f), 0.35f);
+        if (Vector3.Distance(pageProj.transform.position,
+                player.transform.position + Vector3.up * 1.4f) < 1.1f)
+        {
+            player.TakeDamage(9f);
+            pageActive = false;
+            pageProj.SetActive(false);
+        }
+        else if (pageProj.transform.position.y < 0.1f ||
+                 Vector3.Distance(pageProj.transform.position, transform.position) > 30f)
+        {
+            pageActive = false;
+            pageProj.SetActive(false);
+        }
     }
 
     public void Parried()
@@ -335,6 +402,8 @@ public class Hero : Enemy
         dashCooldown -= Time.deltaTime;
         attackCooldown -= Time.deltaTime;
         healCooldown -= Time.deltaTime;
+        pageCooldown -= Time.deltaTime;
+        UpdatePageProjectile(player);
         if (state != State.Block) Posture = Mathf.Max(0f, Posture - 7f * Time.deltaTime);
         decisionTimer -= Time.deltaTime;
         stateTimer -= Time.deltaTime;
@@ -434,11 +503,22 @@ public class Hero : Enemy
                     SimpleVFX.SpawnCone(transform.position, transform.forward, 2.5f, 85f,
                         new Color(0.55f, 0.8f, 1f, 0.5f));
                     SwingSword();
+                    SagaAudio.GruntHeroi();
                     if (dist <= 2.5f &&
                         Vector3.Angle(transform.forward, dirToPlayer) <= 45f)
                         player.TakeDamage(SwordDamage);
-                    attackCooldown = 1.15f;
-                    SetState(State.Chase, 0f);
+                    // Nv.4 Combo Duplo: segundo golpe rapido em seguida.
+                    if (Level >= 4 && comboStep == 0 && dist <= 3.2f)
+                    {
+                        comboStep = 1;
+                        SetState(State.Telegraph, 0.3f);
+                    }
+                    else
+                    {
+                        comboStep = 0;
+                        attackCooldown = 1.15f;
+                        SetState(State.Chase, 0f);
+                    }
                 }
                 break;
             }
@@ -506,6 +586,16 @@ public class Hero : Enemy
                         SimpleVFX.SpawnRing(transform.position,
                             new Color(1f, 0.85f, 0.3f, 0.95f), 4.2f, 0.8f);
                         StartJump(player);
+                        break;
+                    }
+                    // Nv.9 Invocacao de Pagina: projetil de papel teleguiado leve.
+                    if (Level >= 9 && pageCooldown <= 0f && !pageActive &&
+                        dist > 5f && r < 0.5f)
+                    {
+                        pageCooldown = 7f;
+                        SagaFeedback.Toast("Heroi: 'Paginas, lutem comigo!'", 2f);
+                        SagaAudio.TauntHeroi();
+                        SpawnPageProjectile(player);
                         break;
                     }
                     if (dist > 4.5f && jumpCooldown <= 0f && r < 0.45f) { StartJump(player); break; }

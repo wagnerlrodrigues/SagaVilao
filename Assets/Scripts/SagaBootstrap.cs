@@ -49,11 +49,17 @@ public class SagaBootstrap : MonoBehaviour
         gameObject.AddComponent<SagaAudio>();
         gameObject.AddComponent<DamageNumbers>();
         gameObject.AddComponent<SagaFlow>();
+        gameObject.AddComponent<SagaStory>();
         SagaSkins.Init(vilao);
         if (!chapter) { ApplyArenaEvolution(); BuildLockIndicator(); }
         SagaProgress.Load();
         gameObject.AddComponent<TestHUD>();
-        SagaFeedback.Toast("Narrador: \"E entao o Heroi venceu e viveram felizes... Ei, vilao, larga esse livro!\"", 4.5f);
+        // Narrativa: prologo na primeira vez; intro de capitulo na
+        // entrada; no duelo, o retorno do Heroi anuncia a habilidade.
+        if (SagaMode.IsChapter)
+            SagaScript.ChapterIntro(SagaMode.Current, null);
+        else if (PlayerPrefs.GetInt("saga_story_prologo", 0) == 0 && SagaFlow.Playing)
+            SagaScript.Prologue(null);
     }
 
     /// <summary>Arena evolui com o nivel do Heroi (Gemini): ceu/neblina/luz.</summary>

@@ -25,6 +25,7 @@ public class Guard : Enemy
     public float AggroRange = 13f;
     protected override void Die()
     {
+        SagaAudio.FallGuarda();
         base.Die();
         ChapterObjective.GuardDown();
         Destroy(gameObject, 0.1f);
@@ -67,6 +68,7 @@ public class Villager : MonoBehaviour
             if (screamTimer <= 0f)
             {
                 screamTimer = 7f + Random.Range(0f, 6f);
+                SagaAudio.ScreamAldeao();
                 SagaFeedback.Toast(Screams[Random.Range(0, Screams.Length)], 2.2f);
             }
         }
@@ -82,17 +84,28 @@ public class ChapterObjective : MonoBehaviour
     {
         GuardsLeft = FindObjectsOfType<Guard>().Length;
         gateOpen = false;
-        SagaFeedback.Toast("Capitulo 1: Vila do Comeco Feliz. Derrote os guardas!", 4f);
+        SagaStory.SetObjective("Derrote os guardas da vila (" + GuardsLeft + " restantes)",
+            new Vector3(0f, 0f, 14f));
     }
     public static void GuardDown()
     {
         GuardsLeft = GuardsLeft > 0 ? GuardsLeft - 1 : 0;
         if (GuardsLeft > 0)
+        {
             SagaFeedback.Toast("Guarda derrotado! Restam " + GuardsLeft + ".", 2.6f);
+            SagaStory.SetObjective("Derrote os guardas da vila (" + GuardsLeft + " restantes)",
+                new Vector3(0f, 0f, 18f));
+        }
         else
         {
             gateOpen = true;
-            SagaFeedback.Toast("Narrador: \"Isso nao estava escrito!\" O portao norte abriu: saia da vila!", 4.5f);
+            SagaStory.SetObjective("Saia pelo portao norte da vila",
+                new Vector3(0f, 0f, 30f));
+            SagaStory.Play(null,
+                SagaStory.L(SagaStory.Speaker.Narrador,
+                    "Os guardas cairam! Isso nao estava escrito! O portao norte... abriu?!"),
+                SagaStory.L(SagaStory.Speaker.Vilao,
+                    "Estava escrito sim. Eu acabei de escrever. Saindo da vila."));
             GameObject gate = GameObject.Find("PortaoNorte");
             if (gate != null) Destroy(gate);
         }
@@ -105,8 +118,11 @@ public class ChapterObjective : MonoBehaviour
         {
             gateOpen = false;
             SagaProgress.AddFragments(40);
-            SagaFeedback.Toast("Capitulo 1 concluido! +40 Fragmentos. O Heroi vem ai...", 4f);
-            SagaMode.Load(0);
+            bool up = SagaProgress.RegisterChapterClear(1);
+            SagaStory.ClearObjective();
+            SagaFeedback.Toast("Capitulo 1 concluido! +40 Fragmentos.", 4f);
+            SagaScript.ChapterOutro(1, SagaProgress.UnlockedLevel, up,
+                () => SagaMode.Load(0));
         }
     }
 }

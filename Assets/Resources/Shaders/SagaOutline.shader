@@ -2,6 +2,7 @@ Shader "Saga/Outline"
 {
     Properties
     {
+        _Color ("Color", Color) = (0.13,0.07,0.19,1)
         _OutlineColor ("Outline Color", Color) = (0.13,0.07,0.19,1)
         _OutlineWidth ("Outline Width", Float) = 0.02
     }

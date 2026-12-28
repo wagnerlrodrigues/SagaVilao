@@ -11,6 +11,8 @@ public class SagaAudio : MonoBehaviour
     AudioSource[] voices;
     int voiceIndex;
     AudioClip swing, hit, heavy, block, parry, hurt, heal, ult, victory, defeat, roll, ui;
+    AudioClip[] voiceBlips; // por personagem (SagaStory.Speaker)
+    AudioClip gruntVilao, gruntHeroi, laughVilao, screamAldeao, fallGuarda, tauntHeroi;
 
     void Awake()
     {
@@ -33,6 +35,7 @@ public class SagaAudio : MonoBehaviour
         defeat = Arpeggio(new[] { 392f, 330f, 262f, 196f }, 0.9f, 0.5f);
         roll = NoiseSweep(0.2f, 600f, 240f, 0.22f);
         ui = ToneBurst(0.07f, 880f, 880f, 0.3f, false);
+        BuildVoices();
 
         // Musica ambiente: acorde de conto de fadas em loop, bem baixinho.
         AudioSource music = gameObject.AddComponent<AudioSource>();
@@ -65,6 +68,90 @@ public class SagaAudio : MonoBehaviour
     public static void Defeat() { if (Instance != null) Instance.Play(Instance.defeat, 1f); }
     public static void Roll() { if (Instance != null) Instance.Play(Instance.roll, 0.7f); }
     public static void Ui() { if (Instance != null) Instance.Play(Instance.ui, 0.8f); }
+
+    // ---- Vozes procedurais estilizadas (estilo Animal Crossing/Banjo):
+    // silabas sintetizadas com formantes, sem arquivos. Nao e dublagem
+    // real: e a "voz" de cada personagem acompanhando o texto. ----
+    public static void VoiceBlip(int speaker)
+    {
+        if (Instance == null || Instance.voiceBlips == null) return;
+        int i = Mathf.Clamp(speaker, 0, Instance.voiceBlips.Length - 1);
+        Instance.Play(Instance.voiceBlips[i], 0.55f, Random.Range(0.92f, 1.1f));
+    }
+    public static void GruntVilao() { if (Instance != null) Instance.Play(Instance.gruntVilao, 0.9f); }
+    public static void GruntHeroi() { if (Instance != null) Instance.Play(Instance.gruntHeroi, 0.85f); }
+    public static void LaughVilao() { if (Instance != null) Instance.Play(Instance.laughVilao, 1f); }
+    public static void ScreamAldeao() { if (Instance != null) Instance.Play(Instance.screamAldeao, 0.7f); }
+    public static void FallGuarda() { if (Instance != null) Instance.Play(Instance.fallGuarda, 0.9f); }
+    public static void TauntHeroi() { if (Instance != null) Instance.Play(Instance.tauntHeroi, 0.9f); }
+
+    // Frequencia fundamental e "vogal" (formantes) de cada personagem:
+    // Narrador grave pomposo, Vilao grave rouco, Heroi jovem agudo,
+    // Guarda medio, Aldeao agudo assustado, Editora firme, Guardiao
+    // cavernoso, Campeao teatral.
+    static readonly float[] VoiceF0 = { 95f, 72f, 185f, 130f, 220f, 165f, 82f, 150f };
+    static readonly float[] VoiceRough = { 0.05f, 0.4f, 0.05f, 0.15f, 0.1f, 0.08f, 0.3f, 0.12f };
+
+    void BuildVoices()
+    {
+        voiceBlips = new AudioClip[VoiceF0.Length];
+        for (int i = 0; i < VoiceF0.Length; i++)
+            voiceBlips[i] = Syllable(VoiceF0[i], 0.09f, VoiceRough[i], 1.15f);
+        gruntVilao = Syllable(68f, 0.22f, 0.5f, 0.7f);
+        gruntHeroi = Syllable(175f, 0.16f, 0.12f, 0.75f);
+        laughVilao = Laugh();
+        screamAldeao = Syllable(320f, 0.4f, 0.2f, 1.9f);
+        fallGuarda = Syllable(140f, 0.45f, 0.25f, 0.45f);
+        tauntHeroi = Syllable(195f, 0.3f, 0.06f, 1.35f);
+    }
+
+    // Silaba com harmonicos e dois formantes de vogal ("a"/"o").
+    AudioClip Syllable(float f0, float seconds, float rough, float pitchEnd)
+    {
+        float phase = 0f;
+        float formant1 = f0 * 7.5f, formant2 = f0 * 12f;
+        return Make("voz", seconds, t =>
+        {
+            float k = t / seconds;
+            float hz = f0 * Mathf.Lerp(1f, pitchEnd, k);
+            phase += hz / Rate;
+            float env = Mathf.Sin(Mathf.Clamp01(k) * Mathf.PI);
+            env = Mathf.Pow(env, 0.7f);
+            float v = 0f;
+            for (int h = 1; h <= 8; h++)
+            {
+                float fh = hz * h;
+                float amp = 1f / h;
+                // Realce perto dos formantes (cor de vogal).
+                amp *= 1f + 1.6f * Mathf.Exp(-Mathf.Abs(fh - formant1) / 220f);
+                amp *= 1f + 1.1f * Mathf.Exp(-Mathf.Abs(fh - formant2) / 320f);
+                v += Mathf.Sin(phase * h * Mathf.PI * 2f) * amp;
+            }
+            if (rough > 0f)
+                v += (Random.value * 2f - 1f) * rough * 0.35f;
+            return v * env * 0.16f;
+        });
+    }
+
+    // Risada do Vilao: quatro silabas graves descendentes.
+    AudioClip Laugh()
+    {
+        float seconds = 0.85f;
+        return Make("risada", seconds, t =>
+        {
+            float syl = t / 0.21f;
+            int idx = (int)syl;
+            if (idx > 3) return 0f;
+            float local = t - idx * 0.21f;
+            float f0 = 78f - idx * 7f;
+            float env = Mathf.Sin(Mathf.Clamp01(local / 0.19f) * Mathf.PI);
+            float v = 0f;
+            for (int h = 1; h <= 6; h++)
+                v += Mathf.Sin(local * f0 * h * Mathf.PI * 2f) / h;
+            v += (Random.value * 2f - 1f) * 0.12f;
+            return v * env * 0.2f;
+        });
+    }
 
     const int Rate = 22050;
 

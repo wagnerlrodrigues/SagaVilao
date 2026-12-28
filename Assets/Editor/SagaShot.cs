@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using System.IO;
 using System.Reflection;
 
@@ -7,6 +8,15 @@ using System.Reflection;
 // Uso: Unity -batchmode -quit -executeMethod SagaShot.Capture
 public static class SagaShot
 {
+    static void SagaFlowStartForShot()
+    {
+        // Forca estado Playing sem depender do menu (reflexao no setter).
+        var prop = typeof(SagaFlow).GetProperty("State");
+        prop.GetSetMethod(true).Invoke(null,
+            new object[] { SagaFlow.FlowState.Playing });
+        Time.timeScale = 1f;
+    }
+
     public static void Capture()
     {
         string[] args = System.Environment.GetCommandLineArgs();
@@ -26,6 +36,24 @@ public static class SagaShot
         sun.intensity = 1.15f;
         sun.transform.rotation = Quaternion.Euler(50f, -35f, 0f);
 
+        // -shotStory 1: objetivo + marcador + dialogo p/ conferir narrativa.
+        for (int i = 0; i < args.Length - 1; i++)
+            if (args[i] == "-shotStory")
+            {
+                SagaFlowStartForShot();
+                SagaStory.SetObjective("Saia pelo portao norte da vila",
+                    new Vector3(0f, 0f, -17f));
+                var story = boot.GetComponent<SagaStory>();
+                if (story != null)
+                {
+                    typeof(SagaStory).GetMethod("Awake",
+                        BindingFlags.NonPublic | BindingFlags.Instance)
+                        .Invoke(story, null);
+                    typeof(SagaStory).GetMethod("Update",
+                        BindingFlags.NonPublic | BindingFlags.Instance)
+                        .Invoke(story, null);
+                }
+            }
         Camera cam = Camera.main;
         for (int i = 0; i < args.Length - 1; i++)
             if (args[i] == "-shotOverview" && cam != null)
@@ -54,5 +82,40 @@ public static class SagaShot
         string path = Path.Combine(dir, "shot.png");
         File.WriteAllBytes(path, tex.EncodeToPNG());
         Debug.Log("SHOT_OK " + path);
+    }
+
+    // Print em PlayMode (captura OnGUI: dialogo + HUD).
+    static int playFrames;
+    public static void CapturePlay()
+    {
+        string[] args = System.Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++)
+            if (args[i] == "-sagaMode") SagaMode.Current = int.Parse(args[i + 1]);
+        PlayerPrefs.SetInt("saga_autostart", 1);
+        PlayerPrefs.SetInt("saga_story_cap1_intro", 0);
+        PlayerPrefs.Save();
+        EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
+        playFrames = 0;
+        EditorApplication.update += PlayTick;
+        EditorApplication.EnterPlaymode();
+    }
+
+    static void PlayTick()
+    {
+        if (!EditorApplication.isPlaying) return;
+        playFrames++;
+        if (playFrames == 90)
+        {
+            string dir = Path.Combine(Directory.GetCurrentDirectory(), "Builds", "shots");
+            Directory.CreateDirectory(dir);
+            ScreenCapture.CaptureScreenshot(Path.Combine(dir, "play.png"));
+            Debug.Log("PLAY_SHOT_OK");
+        }
+        if (playFrames >= 150)
+        {
+            EditorApplication.update -= PlayTick;
+            EditorApplication.ExitPlaymode();
+            EditorApplication.Exit(0);
+        }
     }
 }

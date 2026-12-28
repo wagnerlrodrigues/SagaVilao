@@ -78,6 +78,7 @@ public class VillainController : MonoBehaviour
         Health -= amount;
         SagaProgress.FightDamageTaken += amount;
         SagaAudio.Hurt();
+        if (Random.value < 0.55f) SagaAudio.GruntVilao();
         SagaProgress.BreakCombo();
         DamageNumbers.Show(transform.position, amount, false, true);
         hurtFlashTimer = 0.15f;
@@ -126,6 +127,7 @@ public class VillainController : MonoBehaviour
             "Narrador: 'Derrota do Vilao: um classico. A tinta ainda esta fresca.'",
             "Narrador: 'Fim do capitulo! A proxima pagina e sua, se tiver coragem.'" };
         SagaFeedback.Toast(loseLines[SagaProgress.Deaths % loseLines.Length], 3.2f);
+        SagaScript.VillainDefeated(null);
         SagaAchievements.Check();
         SimpleVFX.SpawnDisc(transform.position, 1.4f, new Color(0.65f, 0.4f, 1f, 0.8f), 0.6f);
         if (Hero.Instance != null) Hero.Instance.ResetDuel();

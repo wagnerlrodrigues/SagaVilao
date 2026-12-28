@@ -9,22 +9,36 @@ public class Chapter45Objective : MonoBehaviour
     void Start()
     {
         left = FindObjectsOfType<ForestEnemy>().Length;
-        SagaFeedback.Toast(Mode == 4
-            ? "Capitulo 4: Biblioteca das Edicoes. Derrote os Revisores e a Editora-Chefe!"
-            : "Capitulo 5: Castelo do Ultimo Capitulo. A guarda final protege a ultima pagina!", 4.5f);
+        SagaStory.SetObjective(Mode == 4
+            ? "Derrote os Revisores e a Editora-Chefe (" + left + " restantes)"
+            : "Derrote a guarda final do castelo (" + left + " restantes)",
+            new Vector3(0f, 0f, 16f));
     }
     public void EnemyDown()
     {
         left = left > 0 ? left - 1 : 0;
-        if (left > 0) SagaFeedback.Toast("Restam " + left + " guardioes.", 2.2f);
+        if (left > 0)
+        {
+            SagaFeedback.Toast("Restam " + left + " guardioes.", 2.2f);
+            SagaStory.SetObjective("Derrote os guardioes restantes (" + left + ")",
+                new Vector3(0f, 0f, 20f));
+        }
         else if (!done)
         {
             done = true;
             GameObject gate = GameObject.Find("PortaoFinal");
             if (gate != null) Destroy(gate);
-            SagaFeedback.Toast(Mode == 4
-                ? "A Editora-Chefe caiu! Saia pela porta norte!"
-                : "A guarda caiu! Atravesse o portao para o duelo final!", 4.5f);
+            SagaStory.SetObjective(Mode == 4
+                ? "Saia pela porta norte da biblioteca"
+                : "Atravesse o portao para a ultima pagina",
+                new Vector3(0f, 0f, 34f));
+            SagaStory.Play(null,
+                SagaStory.L(SagaStory.Speaker.Narrador, Mode == 4
+                    ? "A Editora-Chefe caiu! Ninguem revisa mais nada aqui!"
+                    : "A guarda final caiu! So resta a ultima pagina..."),
+                SagaStory.L(SagaStory.Speaker.Vilao, Mode == 4
+                    ? "Porta norte. O castelo me espera."
+                    : "E nela, o meu chefao. Vamos ao final."));
         }
     }
     void Update()
@@ -36,15 +50,21 @@ public class Chapter45Objective : MonoBehaviour
             if (Mode == 4)
             {
                 SagaProgress.AddFragments(100);
+                bool up4 = SagaProgress.RegisterChapterClear(4);
+                SagaStory.ClearObjective();
                 SagaFeedback.Toast("Capitulo 4 concluido! +100 Fragmentos.", 4f);
-                SagaMode.Load(5);
+                SagaScript.ChapterOutro(4, SagaProgress.UnlockedLevel, up4,
+                    () => SagaMode.Load(5));
             }
             else
             {
                 SagaProgress.AddFragments(120);
+                bool up5 = SagaProgress.RegisterChapterClear(5);
                 SagaProgress.SetSelectedLevel(10);
-                SagaFeedback.Toast("O Heroi espera na ultima pagina... (duelo Nv.10)", 4.5f);
-                SagaMode.Load(0);
+                SagaStory.ClearObjective();
+                SagaFeedback.Toast("Capitulo 5 concluido! +120 Fragmentos.", 4f);
+                SagaScript.ChapterOutro(5, SagaProgress.UnlockedLevel, up5,
+                    () => SagaMode.Load(0));
             }
         }
     }

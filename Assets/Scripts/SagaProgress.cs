@@ -10,7 +10,16 @@ public static class SagaProgress
     public static int Wins { get; private set; }
     public static int Deaths { get; private set; }
     /// <summary>Maior nivel ja alcancado (desbloqueado).</summary>
-    public static int UnlockedLevel { get { return Wins >= 9 ? 10 : 1 + Wins; } }
+    /// <summary>Capitulos concluidos (o Heroi observa e aprende).</summary>
+    public static int ChapterClears { get; private set; }
+    public static int UnlockedLevel
+    {
+        get
+        {
+            int lv = 1 + Wins + ChapterClears;
+            return lv > 10 ? 10 : lv;
+        }
+    }
     /// <summary>Nivel escolhido no menu (pode retroceder).</summary>
     public static int SelectedLevel { get; private set; }
     /// <summary>Nivel que o Heroi usa no duelo atual.</summary>
@@ -69,6 +78,7 @@ public static class SagaProgress
         Fragments = PlayerPrefs.GetInt("saga_fragments", 0);
         BestCombo = PlayerPrefs.GetInt("saga_bestcombo", 0);
         SelectedLevel = PlayerPrefs.GetInt("saga_selected_level", 0);
+        ChapterClears = PlayerPrefs.GetInt("saga_chapter_clears", 0);
     }
 
     static void Save()
@@ -84,6 +94,7 @@ public static class SagaProgress
         PlayerPrefs.SetFloat("saga_besttime", BestTime);
         PlayerPrefs.SetInt("saga_fragments", Fragments);
         PlayerPrefs.SetInt("saga_bestcombo", BestCombo);
+        PlayerPrefs.SetInt("saga_chapter_clears", ChapterClears);
         PlayerPrefs.Save();
     }
 
@@ -96,6 +107,22 @@ public static class SagaProgress
         Save();
     }
     public static void RegisterDeath() { Load(); Deaths++; Save(); }
+
+    /// <summary>
+    /// Primeira conclusao de um capitulo: o Heroi assistiu e aprendeu
+    /// (sobe de nivel). Retorna true se o nivel desbloqueado subiu.
+    /// </summary>
+    public static bool RegisterChapterClear(int mode)
+    {
+        Load();
+        string key = "saga_chapter_done_" + mode;
+        if (PlayerPrefs.GetInt(key, 0) == 1) return false;
+        int before = UnlockedLevel;
+        PlayerPrefs.SetInt(key, 1);
+        ChapterClears++;
+        Save();
+        return UnlockedLevel > before;
+    }
     public static void NoteCombo() { Load(); ComboHits++; Save(); }
     public static void NoteHeavy() { Load(); HeavyHits++; Save(); }
     public static void NoteAura() { Load(); AuraUses++; Save(); }

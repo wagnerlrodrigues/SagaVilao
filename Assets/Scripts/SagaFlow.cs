@@ -29,6 +29,7 @@ public class SagaFlow : MonoBehaviour
     void Update()
     {
         SagaProgress.TickCombo(Time.unscaledDeltaTime);
+        if (SagaStory.Active) return; // dialogo manda no fluxo
         if (State != FlowState.Playing)
         {
             SagaSkins.HandleKeys();
@@ -91,7 +92,8 @@ public class SagaFlow : MonoBehaviour
         if (VillainController.Instance != null)
             VillainController.Instance.ResetForDuel();
         SagaAudio.Ui();
-        SagaFeedback.Toast(
-            "Narrador: 'Era uma vez um heroi que sempre vencia. Ate hoje.'", 3.4f);
+        SagaStory.SetObjective("Derrote o Heroi - ele volta mais esperto a cada derrota",
+            Hero.Instance != null ? Hero.Instance.transform.position : Vector3.zero);
+        SagaScript.HeroReturn(SagaProgress.HeroLevel, null);
     }
 }

@@ -26,7 +26,8 @@ public class GuardianObjective : MonoBehaviour
     bool done;
     void Start()
     {
-        SagaFeedback.Toast("Capitulo 2: Floresta do Atalho. Siga a trilha e derrote o Guardiao!", 4.2f);
+        SagaStory.SetObjective("Siga a trilha e derrote o Guardiao do Atalho",
+            new Vector3(0f, 0f, 40f));
     }
     public void GuardianDown()
     {
@@ -34,7 +35,12 @@ public class GuardianObjective : MonoBehaviour
         done = true;
         GameObject gate = GameObject.Find("PortaoGalhos");
         if (gate != null) Destroy(gate);
-        SagaFeedback.Toast("Narrador: \"O atalho era meu!\" Saia pela clareira ao norte!", 4.5f);
+        SagaStory.SetObjective("Saia pela clareira ao norte", new Vector3(0f, 0f, 74f));
+        SagaStory.Play(null,
+            SagaStory.L(SagaStory.Speaker.Narrador,
+                "O Guardiao caiu! O atalho era meu, Vilao! Meu!"),
+            SagaStory.L(SagaStory.Speaker.Vilao,
+                "Era. Agora e a minha estrada. Clareira ao norte, la vou eu."));
     }
     void Update()
     {
@@ -43,8 +49,11 @@ public class GuardianObjective : MonoBehaviour
         {
             done = false;
             SagaProgress.AddFragments(60);
+            bool up = SagaProgress.RegisterChapterClear(2);
+            SagaStory.ClearObjective();
             SagaFeedback.Toast("Capitulo 2 concluido! +60 Fragmentos.", 4f);
-            SagaMode.Load(0);
+            SagaScript.ChapterOutro(2, SagaProgress.UnlockedLevel, up,
+                () => SagaMode.Load(0));
         }
     }
 }
