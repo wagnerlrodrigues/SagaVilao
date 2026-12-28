@@ -12,15 +12,20 @@ public class SagaBootstrap : MonoBehaviour
     {
         if (GameObject.Find("Vilao") != null) return;
         bool chapter = SagaMode.IsChapter;
-        if (chapter) Chapter1.BuildVillage(); else BuildArena();
+        if (SagaMode.Current == 2) Chapter2.BuildForest();
+        else if (chapter) Chapter1.BuildVillage(); else BuildArena();
         GameObject vilao = BuildVillain();
         if (chapter)
         {
-            vilao.transform.position = new Vector3(0f, 0.05f, -24f);
-            gameObject.AddComponent<ChapterObjective>();
+            vilao.transform.position = SagaMode.Current == 2
+                ? new Vector3(0f, 0.05f, 0f) : new Vector3(0f, 0.05f, -24f);
+            if (SagaMode.Current == 2) gameObject.AddComponent<GuardianObjective>();
+            else gameObject.AddComponent<ChapterObjective>();
         }
         else BuildHero();
         BuildCameraAndLight(vilao.transform);
+        SagaVisuals.ApplyDaylight(chapter ? 42f : 36f, chapter ? 105f : 88f);
+        if (SagaMode.Current == 1) SagaVisuals.ScatterVillageProps(); else if (!chapter) SagaVisuals.ScatterArenaProps();
         gameObject.AddComponent<SagaFeedback>();
         gameObject.AddComponent<DustMotes>();
         gameObject.AddComponent<SagaAudio>();

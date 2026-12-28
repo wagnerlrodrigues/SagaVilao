@@ -20,7 +20,7 @@ public static class SagaTextures
         mat.mainTexture = Get(kind);
         mat.color = tint;
         mat.mainTextureScale = new Vector2(tiling, tiling);
-        mat.SetFloat("_Glossiness", kind == Kind.Metal ? 0.65f : 0.12f);
+        mat.SetFloat("_Glossiness", kind == Kind.Metal ? 0.65f : 0.28f);
         if (kind == Kind.Metal) mat.SetFloat("_Metallic", 0.75f);
         return mat;
     }
@@ -68,7 +68,7 @@ public static class SagaTextures
             {
                 float blade = (x + (int)(Noise(x / 8, y / 8, 3) * 10f)) % 7 == 0 ? 0.22f : 0f;
                 float v = 0.72f + n * 0.4f + fine * 0.12f + blade;
-                return new Color(0.55f * v, 0.95f * v, 0.5f * v);
+                return new Color(0.42f * v, 1.02f * v, 0.42f * v);
             }
             case Kind.Stone:
             {

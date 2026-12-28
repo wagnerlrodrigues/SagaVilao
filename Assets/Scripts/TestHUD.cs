@@ -351,6 +351,7 @@ public class TestHUD : MonoBehaviour
         string[] items = {
             SagaFlow.State == SagaFlow.FlowState.Title ? "JOGAR (duelo)" : "CONTINUAR",
             "Capitulo 1: Vila do Comeco Feliz",
+            "Capitulo 2: Floresta do Atalho",
             "Heroi:  < Nv." + SagaProgress.HeroLevel + " " +
                 SagaProgress.HeroTitle(SagaProgress.HeroLevel) + " >" +
                 "  (max " + SagaProgress.UnlockedLevel + ")",
@@ -389,21 +390,22 @@ public class TestHUD : MonoBehaviour
             else SagaFlow.StartDuel();
         }
         else if (i == 1) SagaMode.Load(1);
-        else if (i == 4) ShowAchievements = true;
-        else if (i == 5) ShowShop = true;
-        else if (i == 6) ShowRecord = true;
-        else if (i == 7) ShowHelp = true;
+        else if (i == 2) SagaMode.Load(2);
+        else if (i == 5) ShowAchievements = true;
+        else if (i == 6) ShowShop = true;
+        else if (i == 7) ShowRecord = true;
+        else if (i == 8) ShowHelp = true;
     }
 
     public static void AdjustMenuItem(int dir)
     {
-        if (MenuIndex == 2)
+        if (MenuIndex == 3)
         {
             SagaProgress.SetSelectedLevel(SagaProgress.HeroLevel + dir);
             SagaBootstrap.ApplyArenaEvolution();
             SagaAudio.Ui();
         }
-        else if (MenuIndex == 3)
+        else if (MenuIndex == 4)
         {
             int next = SagaSkins.Selected + dir;
             if (next < 0) next = 3;

@@ -9,7 +9,7 @@ public static class SagaMode
         get { return PlayerPrefs.GetInt("saga_mode", 0); }
         set { PlayerPrefs.SetInt("saga_mode", value); PlayerPrefs.Save(); }
     }
-    public static bool IsChapter { get { return Current == 1; } }
+    public static bool IsChapter { get { return Current >= 1; } }
     public static void Load(int mode)
     {
         Current = mode;
@@ -226,7 +226,7 @@ public static class Chapter1
             new Vector3(-18f,0f,6f), new Vector3(18f,0f,6f),
             new Vector3(-6f,0f,-20f), new Vector3(6f,0f,-20f),
             new Vector3(-20f,0f,-16f), new Vector3(20f,0f,-16f) };
-        for (int i = 0; i < trees.Length; i++) Tree(trees[i], 1f + (i % 3) * 0.25f);
+        // Arvores fofas do Blender entram via SagaVisuals.ScatterVillageProps.
         Prim(PrimitiveType.Cube, "Caixa", new Vector3(-4f, 0.6f, 10f),
             new Vector3(1.2f, 1.2f, 1.2f), Color.white, SagaTextures.Kind.Wood, 1f);
         Prim(PrimitiveType.Cylinder, "Barril", new Vector3(4.5f, 0.55f, 11f),
