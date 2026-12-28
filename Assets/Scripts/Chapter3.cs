@@ -108,8 +108,8 @@ public static class Chapter3
         Prim(PrimitiveType.Cube, "Arena", new Vector3(0f, -0.25f, 0f),
             new Vector3(40f, 0.5f, 40f), Color.white, SagaTextures.Kind.Grass, 14f);
         Prim(PrimitiveType.Cylinder, "Ringue", new Vector3(0f, 0.05f, 2f),
-            new Vector3(19f, 0.1f, 19f), new Color(1.18f, 1.05f, 0.82f),
-            SagaTextures.Kind.Paper, 3f, false);
+            new Vector3(19f, 0.1f, 19f), new Color(0.93f, 0.8f, 0.56f),
+            SagaTextures.Kind.Cobble, 5f, false);
         Prim(PrimitiveType.Cylinder, "RingueBorda", new Vector3(0f, 0.03f, 2f),
             new Vector3(21f, 0.06f, 21f), new Color(0.55f, 0.32f, 0.9f), null, 1f, false);
 
@@ -150,6 +150,21 @@ public static class Chapter3
             SagaVisuals.Prop("Flores", p * 0.82f + new Vector3(0f, 0f, 0.4f), i * 21f, 1.25f);
             SagaVisuals.Prop("NuvemFofa", new Vector3(Mathf.Cos(a) * 30f, 13f + (i % 3) * 2f,
                 Mathf.Sin(a) * 30f), i * 27f, 1.7f);
+        }
+        // Mastros com bandeiras coloridas ao redor do ringue.
+        Color[] bannerCols = { new Color(0.9f,0.25f,0.3f), new Color(0.25f,0.55f,0.95f),
+            new Color(0.98f,0.8f,0.25f), new Color(0.55f,0.3f,0.9f) };
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i * Mathf.PI * 2f / 8f + 0.39f;
+            Vector3 bp = new Vector3(Mathf.Cos(a) * 12.2f, 0f, 2f + Mathf.Sin(a) * 12.2f);
+            Prim(PrimitiveType.Cylinder, "Mastro", bp + Vector3.up * 2.6f,
+                new Vector3(0.16f, 5.2f, 0.16f), new Color(0.55f, 0.38f, 0.22f), null, 1f, false);
+            GameObject flag = Prim(PrimitiveType.Cube, "Bandeira",
+                bp + Vector3.up * 4.7f, new Vector3(1.7f, 1.0f, 0.08f),
+                bannerCols[i % bannerCols.Length], SagaTextures.Kind.Fabric, 1f, false);
+            flag.transform.rotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f);
+            flag.AddComponent<BannerWave>();
         }
         GameObject rainbow = SagaVisuals.Prop("ArcoIris", new Vector3(0f, 0.2f, 19f), 0f, 1.9f);
         if (rainbow != null) rainbow.transform.rotation = Quaternion.Euler(0f, 90f, 0f);

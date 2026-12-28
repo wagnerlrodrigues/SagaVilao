@@ -258,9 +258,18 @@ public class VillainController : MonoBehaviour
         ExternalVelocity = Vector3.Lerp(ExternalVelocity, Vector3.zero, 10f * Time.deltaTime);
 
         Vector3 p = transform.position;
-        float bound = SagaMode.IsChapter ? 29f : 12f;
-        p.x = Mathf.Clamp(p.x, -bound, bound);
-        p.z = Mathf.Clamp(p.z, -bound, bound);
+        // Limite por modo: precisa alcancar a saida de cada capitulo.
+        float boundX = 12f, boundZMin = -12f, boundZMax = 12f;
+        switch (SagaMode.Current)
+        {
+            case 1: boundX = 29f; boundZMin = -29f; boundZMax = 32f; break;
+            case 2: boundX = 29f; boundZMin = -29f; boundZMax = 76f; break;
+            case 3: boundX = 29f; boundZMin = -29f; boundZMax = 29f; break;
+            case 4: case 5:
+                boundX = 29f; boundZMin = -29f; boundZMax = 38f; break;
+        }
+        p.x = Mathf.Clamp(p.x, -boundX, boundX);
+        p.z = Mathf.Clamp(p.z, boundZMin, boundZMax);
         transform.position = p;
     }
 

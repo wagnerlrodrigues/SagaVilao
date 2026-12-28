@@ -36,6 +36,20 @@ public class SagaBootstrap : MonoBehaviour
         }
         else BuildHero();
         vilao.AddComponent<SagaSquash>();
+        // Fill suave no Vilao: costas legiveis contra grama clara.
+        {
+            var fillGo = new GameObject("VilaoFill");
+            fillGo.transform.SetParent(vilao.transform, false);
+            fillGo.transform.localPosition = new Vector3(0f, 3.2f, -2.2f);
+            var fill = fillGo.AddComponent<Light>();
+            fill.type = LightType.Point;
+            fill.color = new Color(0.85f, 0.7f, 1f);
+            fill.intensity = 0.55f;
+            fill.range = 6f;
+            foreach (Renderer r in vilao.GetComponentsInChildren<Renderer>())
+                if (r.sharedMaterial != null && r.sharedMaterial.HasProperty("_RimStrength"))
+                    r.sharedMaterial.SetFloat("_RimStrength", 0.55f);
+        }
         SagaTextures.AddOutline(vilao, new Color(0.13f, 0.07f, 0.19f), 0.022f);
         GameObject heroGo = GameObject.Find("Heroi");
         if (heroGo != null)

@@ -70,8 +70,8 @@ public static class SagaVisuals
                 ambSky = Hex("#4A4E69"); ambEq = Hex("#9A8C98"); ambGround = Hex("#3A2A2A");
                 fogDensity = 0.018f; sunRot = new Vector3(40f, -40f, 0f); break;
             case 5: // Castelo
-                sky = Hex("#3C096C"); fog = Hex("#3C096C"); sun = Hex("#FFADAD"); sunI = 1.15f;
-                ambSky = Hex("#7B2CC9"); ambEq = Hex("#C77DFF"); ambGround = Hex("#2A1E4F");
+                sky = Hex("#5A189A"); fog = Hex("#7B2CC9"); sun = Hex("#FFC8A2"); sunI = 1.2f;
+                ambSky = Hex("#9D4EDD"); ambEq = Hex("#E0AAFF"); ambGround = Hex("#3C2A5F");
                 fogDensity = 0.012f; sunRot = new Vector3(38f, -45f, 0f); break;
             default: // Arena/duelo
                 ApplyDaylight(36f, 88f); return;
@@ -300,7 +300,9 @@ public class SagaSquash : MonoBehaviour
     }
 }
 
-/// <summary>Pos storybook: contraste, saturacao e vinheta (ChatGPT).</summary>
+/// <summary>Pos storybook: bloom real (bright-pass + blur) +
+/// contraste/saturacao/vinheta. Threshold alto: so emissivos acendem.
+/// OnGUI (HUD) desenha depois, nao e borrado.</summary>
 public class SagaPost : MonoBehaviour
 {
     Material mat;
@@ -308,11 +310,32 @@ public class SagaPost : MonoBehaviour
     {
         Shader s = Shader.Find("Hidden/SagaPost");
         if (s == null) s = Resources.Load<Shader>("Shaders/SagaPost");
-        if (s != null) mat = new Material(s);
+        if (s != null)
+        {
+            mat = new Material(s);
+            mat.SetFloat("_Threshold", 0.82f);
+            mat.SetFloat("_BloomIntensity", 0.55f);
+        }
+        Camera cam = GetComponent<Camera>();
+        if (cam != null) cam.depthTextureMode |= DepthTextureMode.Depth;
     }
     void OnRenderImage(RenderTexture src, RenderTexture dst)
     {
-        if (mat != null) Graphics.Blit(src, dst, mat);
-        else Graphics.Blit(src, dst);
+        if (mat == null) { Graphics.Blit(src, dst); return; }
+        int w = Mathf.Max(2, src.width / 4);
+        int h = Mathf.Max(2, src.height / 4);
+        RenderTexture bright = RenderTexture.GetTemporary(w, h, 0, src.format);
+        RenderTexture blurA = RenderTexture.GetTemporary(w, h, 0, src.format);
+        RenderTexture blurB = RenderTexture.GetTemporary(w, h, 0, src.format);
+        Graphics.Blit(src, bright, mat, 0);
+        mat.SetVector("_BlurDir", new Vector4(1f, 0f, 0f, 0f));
+        Graphics.Blit(bright, blurA, mat, 1);
+        mat.SetVector("_BlurDir", new Vector4(0f, 1f, 0f, 0f));
+        Graphics.Blit(blurA, blurB, mat, 1);
+        mat.SetTexture("_BloomTex", blurB);
+        Graphics.Blit(src, dst, mat, 2);
+        RenderTexture.ReleaseTemporary(bright);
+        RenderTexture.ReleaseTemporary(blurA);
+        RenderTexture.ReleaseTemporary(blurB);
     }
 }

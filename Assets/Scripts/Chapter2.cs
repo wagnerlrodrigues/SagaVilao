@@ -168,6 +168,31 @@ public static class Chapter2
         e.AggroRange = 24f;
     }
 
+    static Mesh WaterMesh(float width, float depth, int segX, int segZ)
+    {
+        var verts = new System.Collections.Generic.List<Vector3>();
+        var uvs = new System.Collections.Generic.List<Vector2>();
+        var tris = new System.Collections.Generic.List<int>();
+        for (int z = 0; z <= segZ; z++)
+            for (int x = 0; x <= segX; x++)
+            {
+                verts.Add(new Vector3(-width / 2f + width * x / segX, 0f,
+                    -depth / 2f + depth * z / segZ));
+                uvs.Add(new Vector2((float)x / segX, (float)z / segZ));
+            }
+        for (int z = 0; z < segZ; z++)
+            for (int x = 0; x < segX; x++)
+            {
+                int a = z * (segX + 1) + x, b = a + 1, c = a + segX + 1, d = c + 1;
+                tris.Add(a); tris.Add(c); tris.Add(b);
+                tris.Add(b); tris.Add(c); tris.Add(d);
+            }
+        var mesh = new Mesh();
+        mesh.SetVertices(verts); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
+        mesh.RecalculateNormals();
+        return mesh;
+    }
+
     public static void BuildForest()
     {
         Prim(PrimitiveType.Cube, "Arena", new Vector3(0f, -0.25f, 36f),
@@ -175,9 +200,20 @@ public static class Chapter2
         Prim(PrimitiveType.Cube, "Trilha", new Vector3(0f, 0.04f, 36f),
             new Vector3(4.8f, 0.05f, 88f), new Color(1.15f, 1.02f, 0.8f),
             SagaTextures.Kind.Paper, 8f, false);
-        // Riacho visual
-        Prim(PrimitiveType.Cube, "Riacho", new Vector3(0f, 0.06f, 34f),
-            new Vector3(52f, 0.06f, 3.4f), new Color(0.4f, 0.78f, 0.98f), null, 1f, false);
+        // Riacho estilizado: plano subdividido + shader Saga/Water
+        // (ondas no vertice, espuma de borda via depth).
+        {
+            var water = new GameObject("Riacho");
+            water.transform.position = new Vector3(0f, 0.14f, 34f);
+            var mf = water.AddComponent<MeshFilter>();
+            mf.sharedMesh = WaterMesh(52f, 3.6f, 52, 6);
+            var mr = water.AddComponent<MeshRenderer>();
+            Shader ws = Shader.Find("Saga/Water");
+            if (ws == null) ws = Resources.Load<Shader>("Shaders/SagaWater");
+            mr.sharedMaterial = ws != null ? new Material(ws)
+                : SimpleVFX.OpaqueMat(new Color(0.4f, 0.78f, 0.98f));
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
 
         var rng = new System.Random(7);
         for (int i = 0; i < 64; i++)

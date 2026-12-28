@@ -205,6 +205,20 @@ public static class Chapter45
         Tower(new Vector3(-16f, 0f, 38f), new Color(0.55f, 0.35f, 0.95f));
         Tower(new Vector3(16f, 0f, 38f), new Color(0.4f, 0.6f, 0.98f));
         Tower(new Vector3(0f, 0f, 43f), new Color(0.95f, 0.5f, 0.65f));
+        // Janelas douradas acesas na fachada (acendem no bloom).
+        for (int i = -2; i <= 2; i++)
+        {
+            if (i == 0) continue;
+            GameObject win = Prim(PrimitiveType.Cube, "JanelaCastelo",
+                new Vector3(i * 5.5f, 6.5f, 37.4f), new Vector3(1.4f, 2.2f, 0.2f),
+                new Color(1.6f, 1.15f, 0.4f), null, 1f, false);
+            var wm = win.GetComponent<Renderer>().sharedMaterial;
+            if (wm.HasProperty("_EmissionColor"))
+            {
+                wm.SetColor("_EmissionColor", new Color(1.8f, 1.25f, 0.45f));
+                wm.SetFloat("_EmissionStrength", 1.6f);
+            }
+        }
         Prim(PrimitiveType.Cube, "PortaoFinal", new Vector3(0f, 2.2f, 32f),
             new Vector3(8f, 4.4f, 0.9f), new Color(0.4f, 0.26f, 0.55f),
             SagaTextures.Kind.Wood, 3f);
@@ -217,7 +231,7 @@ public static class Chapter45
             SagaVisuals.Prop("ArvoreFofa", new Vector3(11f, 0f, z), i * 47f, 1.25f);
             SagaVisuals.Prop("Lanterna", new Vector3(i % 2 == 0 ? -4.8f : 4.8f, 0f, z), 0f, 1f);
             SagaVisuals.Prop("Flores", new Vector3(i % 2 == 0 ? 6.5f : -6.5f, 0f, z + 2f), i * 13f, 1.3f);
-            SagaVisuals.Prop("NuvemFofa", new Vector3((i % 2 == 0 ? -1 : 1) * 22f, 14f + (i % 3) * 2f, z), i * 17f, 1.8f);
+            SagaVisuals.Prop("NuvemFofa", new Vector3((i % 2 == 0 ? -1 : 1) * 30f, 18f + (i % 3) * 2f, z), i * 17f, 1.8f);
         }
         Prim(PrimitiveType.Cube, "ParedeS", new Vector3(0f, 2f, -20f),
             new Vector3(52f, 4f, 1f), Color.white, SagaTextures.Kind.Stone, 8f);
