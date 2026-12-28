@@ -35,6 +35,15 @@ public static class SimpleVFX
         }
     }
 
+    public static Material ParticleMat(Color color)
+    {
+        Shader s = Shader.Find("Particles/Standard Unlit");
+        if (s == null) s = Shader.Find("Sprites/Default");
+        var m = new Material(s);
+        m.color = color;
+        return m;
+    }
+
     static Material TransparentMat(Color color)
     {
         Shader s = Shader.Find("Sprites/Default");
@@ -189,7 +198,7 @@ public static class SimpleVFX
 
     public static Material OpaqueMat(Color color)
     {
-        var m = new Material(Shader.Find("Standard"));
+        var m = new Material(SagaTextures.ToonShader);
         m.color = color;
         return m;
     }

@@ -35,8 +35,14 @@ public class SagaBootstrap : MonoBehaviour
             else gameObject.AddComponent<ChapterObjective>();
         }
         else BuildHero();
+        vilao.AddComponent<SagaSquash>();
+        SagaTextures.AddOutline(vilao, new Color(0.13f, 0.07f, 0.19f), 0.022f);
+        GameObject heroGo = GameObject.Find("Heroi");
+        if (heroGo != null)
+            SagaTextures.AddOutline(heroGo, new Color(0.06f, 0.12f, 0.21f), 0.018f);
         BuildCameraAndLight(vilao.transform);
-        SagaVisuals.ApplyDaylight(chapter ? 42f : 36f, chapter ? 105f : 88f);
+        if (Camera.main != null && Camera.main.GetComponent<SagaPost>() == null) Camera.main.gameObject.AddComponent<SagaPost>();
+        SagaVisuals.ApplyChapterPalette(SagaMode.Current);
         if (SagaMode.Current == 1) SagaVisuals.ScatterVillageProps(); else if (!chapter) SagaVisuals.ScatterArenaProps();
         gameObject.AddComponent<SagaFeedback>();
         gameObject.AddComponent<DustMotes>();
@@ -507,6 +513,7 @@ public class SagaBootstrap : MonoBehaviour
                 // (convencao do pivot, igual a espada procedural).
                 model.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 model.transform.localScale = new Vector3(1f, 1f, 1f);
+                SagaTextures.ConvertToToon(model, 0.85f);
                 pivot.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 return pivot;
             }

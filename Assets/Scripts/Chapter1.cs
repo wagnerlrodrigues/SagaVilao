@@ -137,8 +137,9 @@ public static class Chapter1
             h.transform.position = pos;
             h.transform.rotation = Quaternion.Euler(0f, rotY, 0f);
             h.transform.localScale = new Vector3(scale, scale, scale);
+            SagaTextures.ConvertToToon(h);
             foreach (Renderer r in h.GetComponentsInChildren<Renderer>())
-                if (r.gameObject.name == "Telhado") r.material.color = roofTint;
+                if (r.gameObject.name == "Telhado" || r.gameObject.name == "Telha") r.material.color = Color.Lerp(Color.white, roofTint, 0.55f);
             var col = h.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, 1.5f, 0f);
             col.size = new Vector3(4.2f, 3f, 3.4f);
@@ -170,6 +171,38 @@ public static class Chapter1
             new Vector3(0.46f, 0.46f, 0.46f), new Color(0.96f, 0.8f, 0.64f),
             SagaTextures.Kind.Skin, 1f, false);
         head.transform.SetParent(root.transform, true);
+        // Rosto expressivo: olhos grandes com brilho + nariz.
+        foreach (float sx in new[] { -0.11f, 0.11f })
+        {
+            GameObject eye = Prim(PrimitiveType.Sphere, "Eye",
+                pos + new Vector3(sx, 1.84f, 0.2f), new Vector3(0.11f, 0.14f, 0.06f),
+                Color.white, null, 1f, false);
+            eye.transform.SetParent(root.transform, true);
+            GameObject pupil = Prim(PrimitiveType.Sphere, "Pupil",
+                pos + new Vector3(sx, 1.84f, 0.25f), new Vector3(0.055f, 0.075f, 0.04f),
+                new Color(0.08f, 0.06f, 0.12f), null, 1f, false);
+            pupil.transform.SetParent(root.transform, true);
+        }
+        GameObject nose = Prim(PrimitiveType.Sphere, "Nose",
+            pos + new Vector3(0f, 1.72f, 0.24f), new Vector3(0.09f, 0.09f, 0.09f),
+            new Color(0.92f, 0.7f, 0.54f), SagaTextures.Kind.Skin, 1f, false);
+        nose.transform.SetParent(root.transform, true);
+        // Cinto, bracos e pes grandes.
+        GameObject belt = Prim(PrimitiveType.Cylinder, "Belt",
+            pos + Vector3.up * 0.82f, new Vector3(0.66f, 0.16f, 0.66f),
+            new Color(0.35f, 0.22f, 0.14f), SagaTextures.Kind.Wood, 1f, false);
+        belt.transform.SetParent(root.transform, true);
+        foreach (float sx in new[] { -0.42f, 0.42f })
+        {
+            GameObject arm = Prim(PrimitiveType.Capsule, "Arm",
+                pos + new Vector3(sx, 1.05f, 0f), new Vector3(0.2f, 0.55f, 0.2f),
+                shirt, SagaTextures.Kind.Fabric, 1f, false);
+            arm.transform.SetParent(root.transform, true);
+            GameObject foot = Prim(PrimitiveType.Sphere, "Foot",
+                pos + new Vector3(sx * 0.45f, 0.1f, 0.12f), new Vector3(0.24f, 0.16f, 0.36f),
+                new Color(0.3f, 0.2f, 0.14f), SagaTextures.Kind.Wood, 1f, false);
+            foot.transform.SetParent(root.transform, true);
+        }
         if (guard)
         {
             GameObject helm = Prim(PrimitiveType.Sphere, "Helm", pos + Vector3.up * 1.92f,
@@ -180,11 +213,51 @@ public static class Chapter1
                 pos + new Vector3(0.45f, 1.2f, 0.2f), new Vector3(0.07f, 2.4f, 0.07f),
                 new Color(0.5f, 0.35f, 0.2f), SagaTextures.Kind.Wood, 1f, false);
             spear.transform.SetParent(root.transform, true);
+            GameObject tip = Prim(PrimitiveType.Sphere, "LancaPonta",
+                pos + new Vector3(0.45f, 2.5f, 0.2f), new Vector3(0.13f, 0.3f, 0.13f),
+                new Color(0.85f, 0.88f, 0.95f), SagaTextures.Kind.Metal, 1f, false);
+            tip.transform.SetParent(root.transform, true);
+            GameObject shield = Prim(PrimitiveType.Cylinder, "Escudo",
+                pos + new Vector3(-0.55f, 1.05f, 0.28f), new Vector3(0.72f, 0.1f, 0.72f),
+                new Color(0.3f, 0.5f, 0.95f), SagaTextures.Kind.Metal, 1f, false);
+            shield.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            shield.transform.SetParent(root.transform, true);
+            GameObject plume = Prim(PrimitiveType.Sphere, "Pluma",
+                pos + new Vector3(0f, 2.18f, -0.05f), new Vector3(0.14f, 0.3f, 0.42f),
+                new Color(0.9f, 0.3f, 0.35f), SagaTextures.Kind.Fabric, 1f, false);
+            plume.transform.SetParent(root.transform, true);
+            SagaTextures.AddOutline(root, new Color(0.06f, 0.12f, 0.21f), 0.014f);
             var g = root.AddComponent<Guard>();
             g.MaxHealth = 55f; g.MoveSpeed = 3.1f; g.AttackDamage = 9f;
             g.AttackRange = 1.9f; g.Bounds = 28f;
         }
-        else root.AddComponent<Villager>();
+        else
+        {
+            // Cabelo em tufos ou chapeu, alternando pela posicao.
+            if (((int)(pos.x * 10f) & 1) == 0)
+            {
+                GameObject hat = Prim(PrimitiveType.Cylinder, "Chapeu",
+                    pos + Vector3.up * 2.02f, new Vector3(0.62f, 0.08f, 0.62f),
+                    new Color(0.95f, 0.8f, 0.4f), SagaTextures.Kind.Fabric, 1f, false);
+                hat.transform.SetParent(root.transform, true);
+                GameObject hatTop = Prim(PrimitiveType.Sphere, "ChapeuTopo",
+                    pos + Vector3.up * 2.08f, new Vector3(0.4f, 0.3f, 0.4f),
+                    new Color(0.95f, 0.8f, 0.4f), SagaTextures.Kind.Fabric, 1f, false);
+                hatTop.transform.SetParent(root.transform, true);
+            }
+            else
+            {
+                foreach (float sx in new[] { -0.14f, 0f, 0.14f })
+                {
+                    GameObject tuft = Prim(PrimitiveType.Sphere, "Tufo",
+                        pos + new Vector3(sx, 2.04f, 0f), new Vector3(0.2f, 0.3f, 0.2f),
+                        new Color(0.4f, 0.26f, 0.16f), SagaTextures.Kind.Fabric, 1f, false);
+                    tuft.transform.SetParent(root.transform, true);
+                }
+            }
+            SagaTextures.AddOutline(root, new Color(0.16f, 0.1f, 0.08f), 0.012f);
+            root.AddComponent<Villager>();
+        }
     }
 
     public static void BuildVillage()
@@ -211,15 +284,14 @@ public static class Chapter1
         for (int i = 0; i < spots.Length; i++)
             House(spots[i], rots[i], 1.15f + (i % 3) * 0.18f, roofs[i % roofs.Length]);
 
-        // Poco central da praca.
-        Prim(PrimitiveType.Cylinder, "Poco", new Vector3(0f, 0.55f, 6f),
-            new Vector3(2.4f, 1.1f, 2.4f), Color.white, SagaTextures.Kind.Stone, 2f);
-        Prim(PrimitiveType.Cube, "PocoTelhado", new Vector3(0f, 2.7f, 6f),
-            new Vector3(3f, 0.18f, 2.2f), new Color(0.78f, 0.25f, 0.18f));
-        Prim(PrimitiveType.Cylinder, "PocoPosteL", new Vector3(-1.25f, 1.5f, 6f),
-            new Vector3(0.16f, 3f, 0.16f), Color.white, SagaTextures.Kind.Wood, 1f, false);
-        Prim(PrimitiveType.Cylinder, "PocoPosteR", new Vector3(1.25f, 1.5f, 6f),
-            new Vector3(0.16f, 3f, 0.16f), Color.white, SagaTextures.Kind.Wood, 1f, false);
+        // Poco central da praca (modelo Blender v2).
+        GameObject poco = SagaVisuals.Prop("Poco", new Vector3(0f, 0f, 6f), 0f, 1.15f);
+        if (poco != null)
+        {
+            var col = poco.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, 0.8f, 0f);
+            col.size = new Vector3(2.6f, 1.6f, 2.6f);
+        }
 
         // Arvores, caixas, barris.
         Vector3[] trees = { new Vector3(-7f,0f,18f), new Vector3(7f,0f,18f),
@@ -251,6 +323,13 @@ public static class Chapter1
         Prim(PrimitiveType.Cube, "Placa", new Vector3(3.4f, 1.5f, -24f),
             new Vector3(3.2f, 1.1f, 0.18f), new Color(0.98f, 0.92f, 0.75f),
             SagaTextures.Kind.Paper, 1f, false);
+
+        // Cercas decorativas ao longo da estrada e da praca.
+        for (int i = 0; i < 6; i++)
+        {
+            SagaVisuals.Prop("Cerca", new Vector3(-3.6f, 0f, -20f + i * 4.4f), 90f, 1.6f);
+            SagaVisuals.Prop("Cerca", new Vector3(3.6f, 0f, -20f + i * 4.4f), 90f, 1.6f);
+        }
 
         // Guardas e aldeoes.
         Person(new Vector3(-3f, 0f, 14f), new Color(0.3f, 0.45f, 0.9f), true);

@@ -214,13 +214,33 @@ public class VillainController : MonoBehaviour
                     ? "Mira travada no Heroi (Tab/F destrava)"
                     : "Mira livre no mouse (Tab/F trava no Heroi)", 1.6f);
             }
-            if (LockOn && Hero.Instance != null && !Hero.Instance.Defeated)
+            // Mira travada: inimigo vivo mais proximo (Heroi ou guardas).
+            Enemy lockTarget = null;
+            if (LockOn)
             {
-                Vector3 dir = Hero.Instance.transform.position - transform.position;
+                float best = 20f;
+                foreach (Enemy e in Enemy.All)
+                {
+                    if (e == null || !e.IsAlive) continue;
+                    float d = Vector3.Distance(transform.position, e.transform.position);
+                    if (d < best) { best = d; lockTarget = e; }
+                }
+            }
+            if (lockTarget != null)
+            {
+                Vector3 dir = lockTarget.transform.position - transform.position;
                 dir.y = 0f;
                 if (dir.sqrMagnitude > 0.04f)
                     transform.rotation = Quaternion.Slerp(transform.rotation,
                         Quaternion.LookRotation(dir.normalized),
+                        1f - Mathf.Exp(-TurnSpeed * Time.deltaTime));
+            }
+            else if (SagaInput.PadConnected)
+            {
+                // No controle, sem alvo: encara a direcao do movimento.
+                if (move.sqrMagnitude > 0.1f)
+                    transform.rotation = Quaternion.Slerp(transform.rotation,
+                        Quaternion.LookRotation(move.normalized),
                         1f - Mathf.Exp(-TurnSpeed * Time.deltaTime));
             }
             else AimAtMouse();
@@ -236,8 +256,9 @@ public class VillainController : MonoBehaviour
         ExternalVelocity = Vector3.Lerp(ExternalVelocity, Vector3.zero, 10f * Time.deltaTime);
 
         Vector3 p = transform.position;
-        p.x = Mathf.Clamp(p.x, -12f, 12f);
-        p.z = Mathf.Clamp(p.z, -12f, 12f);
+        float bound = SagaMode.IsChapter ? 29f : 12f;
+        p.x = Mathf.Clamp(p.x, -bound, bound);
+        p.z = Mathf.Clamp(p.z, -bound, bound);
         transform.position = p;
     }
 
