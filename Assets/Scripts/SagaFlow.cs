@@ -58,7 +58,7 @@ public class SagaFlow : MonoBehaviour
             {
                 int mv = SagaInput.MenuVertical();
                 if (mv != 0)
-                { TestHUD.MenuIndex = (TestHUD.MenuIndex + mv + 9) % 9; SagaAudio.Ui(); }
+                { TestHUD.MenuIndex = (TestHUD.MenuIndex + mv + 10) % 10; SagaAudio.Ui(); }
                 int mh = SagaInput.MenuHorizontal();
                 if (mh != 0) TestHUD.AdjustMenuItem(mh);
                 if (SagaInput.ConfirmDown)

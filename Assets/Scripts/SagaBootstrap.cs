@@ -12,14 +12,18 @@ public class SagaBootstrap : MonoBehaviour
     {
         if (GameObject.Find("Vilao") != null) return;
         bool chapter = SagaMode.IsChapter;
-        if (SagaMode.Current == 2) Chapter2.BuildForest();
+        if (SagaMode.Current == 3) Chapter3.BuildTournament();
+        else if (SagaMode.Current == 2) Chapter2.BuildForest();
         else if (chapter) Chapter1.BuildVillage(); else BuildArena();
         GameObject vilao = BuildVillain();
         if (chapter)
         {
             vilao.transform.position = SagaMode.Current == 2
-                ? new Vector3(0f, 0.05f, 0f) : new Vector3(0f, 0.05f, -24f);
-            if (SagaMode.Current == 2) gameObject.AddComponent<GuardianObjective>();
+                ? new Vector3(0f, 0.05f, 0f)
+                : SagaMode.Current == 3 ? new Vector3(0f, 0.05f, -7f)
+                : new Vector3(0f, 0.05f, -24f);
+            if (SagaMode.Current == 3) gameObject.AddComponent<TournamentObjective>();
+            else if (SagaMode.Current == 2) gameObject.AddComponent<GuardianObjective>();
             else gameObject.AddComponent<ChapterObjective>();
         }
         else BuildHero();
