@@ -18,6 +18,7 @@ public class Enemy : MonoBehaviour
     public float AttackCooldown = 1.4f;
     public float TelegraphTime = 0.5f;
     public float RespawnTime = 2.5f;
+    public float Bounds = 12f;
 
     public float Health { get; protected set; }
     public bool IsAlive { get { return Health > 0f; } }
@@ -169,8 +170,8 @@ public class Enemy : MonoBehaviour
         }
 
         Vector3 p = transform.position;
-        p.x = Mathf.Clamp(p.x, -12f, 12f);
-        p.z = Mathf.Clamp(p.z, -12f, 12f);
+        p.x = Mathf.Clamp(p.x, -Bounds, Bounds);
+        p.z = Mathf.Clamp(p.z, -Bounds, Bounds);
         p.y = 0f;
         transform.position = p;
     }

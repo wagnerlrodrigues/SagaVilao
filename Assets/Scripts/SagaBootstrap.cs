@@ -11,9 +11,15 @@ public class SagaBootstrap : MonoBehaviour
     void Awake()
     {
         if (GameObject.Find("Vilao") != null) return;
-        BuildArena();
+        bool chapter = SagaMode.IsChapter;
+        if (chapter) Chapter1.BuildVillage(); else BuildArena();
         GameObject vilao = BuildVillain();
-        BuildHero();
+        if (chapter)
+        {
+            vilao.transform.position = new Vector3(0f, 0.05f, -24f);
+            gameObject.AddComponent<ChapterObjective>();
+        }
+        else BuildHero();
         BuildCameraAndLight(vilao.transform);
         gameObject.AddComponent<SagaFeedback>();
         gameObject.AddComponent<DustMotes>();
@@ -21,8 +27,7 @@ public class SagaBootstrap : MonoBehaviour
         gameObject.AddComponent<DamageNumbers>();
         gameObject.AddComponent<SagaFlow>();
         SagaSkins.Init(vilao);
-        ApplyArenaEvolution();
-        BuildLockIndicator();
+        if (!chapter) { ApplyArenaEvolution(); BuildLockIndicator(); }
         SagaProgress.Load();
         gameObject.AddComponent<TestHUD>();
         SagaFeedback.Toast("Narrador: \"E entao o Heroi venceu e viveram felizes... Ei, vilao, larga esse livro!\"", 4.5f);
@@ -467,9 +472,28 @@ public class SagaBootstrap : MonoBehaviour
 
     // Espada modelada: lamina, guarda, cabo e pomo com gema.
     static Transform BuildSword(Transform hand, float bladeLength,
-        Color bladeColor, Color guardColor, Color gemColor)
+        Color bladeColor, Color guardColor, Color gemColor,
+        string modelName = null)
     {
         Transform pivot = Pivot("SwordPivot", hand, Vector3.zero);
+        // Modelo do Blender (Assets/Resources/Models) tem prioridade;
+        // sem o arquivo, cai para a espada procedural abaixo.
+        if (!string.IsNullOrEmpty(modelName))
+        {
+            var prefab = Resources.Load<GameObject>("Models/" + modelName);
+            if (prefab != null)
+            {
+                GameObject model = Object.Instantiate(prefab, pivot);
+                model.name = "Blade";
+                model.transform.localPosition = Vector3.zero;
+                // FBX do Blender: lamina ao longo de -Z; gira para +Y
+                // (convencao do pivot, igual a espada procedural).
+                model.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                model.transform.localScale = new Vector3(1f, 1f, 1f);
+                pivot.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                return pivot;
+            }
+        }
         var blade = new GameObject("Blade");
         blade.transform.SetParent(pivot, false);
         blade.transform.localPosition = new Vector3(0f, 0.14f, 0f);
@@ -635,7 +659,8 @@ public class SagaBootstrap : MonoBehaviour
         }
         // Espada gigante na mao direita.
         BuildSword(handR, 2.6f, new Color(1.15f, 1.1f, 1.3f),
-            new Color(1f, 0.8f, 0.3f), new Color(0.75f, 0.35f, 1f));
+            new Color(1f, 0.8f, 0.3f), new Color(0.75f, 0.35f, 1f),
+            "EspadaVilao");
 
         // Pernas grossas com pes de garra.
         Transform legL = Limb("LegL", hips, new Vector3(-0.42f, -0.05f, 0f),

@@ -118,6 +118,11 @@ public static class SagaProgress
             if (comboTimer <= 0f) ComboChain = 0;
         }
     }
+    public static void AddFragments(int amount)
+    {
+        Load(); Fragments += amount; Save();
+    }
+
     public static bool SpendFragments(int cost)
     {
         Load();

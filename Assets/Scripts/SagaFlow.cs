@@ -12,8 +12,18 @@ public class SagaFlow : MonoBehaviour
 
     void Awake()
     {
-        State = FlowState.Title;
-        Time.timeScale = 0f;
+        if (PlayerPrefs.GetInt("saga_autostart", 0) == 1)
+        {
+            PlayerPrefs.SetInt("saga_autostart", 0);
+            PlayerPrefs.Save();
+            State = FlowState.Playing;
+            Time.timeScale = 1f;
+        }
+        else
+        {
+            State = FlowState.Title;
+            Time.timeScale = 0f;
+        }
     }
 
     void Update()
@@ -48,7 +58,7 @@ public class SagaFlow : MonoBehaviour
             {
                 int mv = SagaInput.MenuVertical();
                 if (mv != 0)
-                { TestHUD.MenuIndex = (TestHUD.MenuIndex + mv + 7) % 7; SagaAudio.Ui(); }
+                { TestHUD.MenuIndex = (TestHUD.MenuIndex + mv + 8) % 8; SagaAudio.Ui(); }
                 int mh = SagaInput.MenuHorizontal();
                 if (mh != 0) TestHUD.AdjustMenuItem(mh);
                 if (SagaInput.ConfirmDown)
